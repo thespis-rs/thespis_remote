@@ -1,0 +1,47 @@
+mod common;
+
+use
+{
+	common :: * ,
+	criterion           :: { Criterion, criterion_group, criterion_main } ,
+	async_executors     :: { *                                          } ,
+};
+
+
+fn ring( c: &mut Criterion )
+{
+	tracing_subscriber::fmt::Subscriber::builder()
+
+		// .with_timer( tracing_subscriber::fmt::time::ChronoLocal::rfc3339() )
+		// .json()
+	   .with_env_filter( "debug, thespis_remote=trace" )
+	   .init()
+	;
+
+	let mut group = c.benchmark_group( "Ring" );
+
+	for nodes in [3, 100, 200].iter()
+	{
+		match nodes
+		{
+			3  => { group.sample_size( 100 ); }
+			100 => { group.sample_size( 50  ); }
+			200 => { group.sample_size( 30  ); }
+			_   => { unreachable!();           }
+		}
+
+
+		group.bench_function( format!( "Default peers {}", &nodes ), |b|
+		{
+			b.iter( ||
+			{
+				let mut ring    = ThespisRemoteRing::new( *nodes );
+
+				AsyncStd::block_on( ring.run() );
+			});
+		});
+	}
+}
+
+criterion_group!(benches, ring);
+criterion_main! (benches);
