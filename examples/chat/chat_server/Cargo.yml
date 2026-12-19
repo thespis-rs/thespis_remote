@@ -3,7 +3,7 @@ package:
   name       : chat_server
   version    : 0.1.0
   authors    : [ Naja Melan <najamelan@autistici.org> ]
-  edition    : '2018'
+  edition    : 2018
   description: An example for using websockets in rust WASM.
   repository : https::/github.com/najamelan/ws_stream
 
@@ -11,21 +11,21 @@ package:
 
 dependencies:
 
-  async_executors       : { version: ^0.6, features: [tokio_tp, tokio_io] }
-  async-tungstenite     : { version: ^0.22, features: [tokio-runtime] }
-  bytes                 : { version: ^1 }
-  chat_format           : { path: "../chat_format" }
-  chrono                : ^0.4
-  flexi_logger          : ^0.25
-  futures               : { version: ^0.3 }
-  log                   : ^0.4
-  pharos                : { version: ^0.5 }
-  pin-utils             : ^0.1
-  regex                 : ^1
-  tokio                 : { version: ^1, features: [rt, net] }
-  warp                  : { version: ^0.3, default-features: false, features: [ websocket] }
-  ws_stream_tungstenite : ^0.10
+  async_executors       : { version: 0.6, features: [tokio_tp, tokio_io] }
+  async-tungstenite     : { version: 0.22, features: [tokio-runtime] }
+  bytes                 : { version: 1 }
+  chat_format           : { path: ../chat_format }
+  chrono                : 0.4
+  flexi_logger          : 0.25
+  futures               : { version: 0.3 }
+  log                   : 0.4
+  pharos                : { version: 0.5 }
+  pin-utils             : 0.1
+  regex                 : 1
+  tokio                 : { version: 1, features: [rt, net] }
+  warp                  : { version: 0.3, default-features: false, features: [ websocket] }
+  ws_stream_tungstenite : 0.10
 
-  thespis               : ^0.2
+  thespis               : 0.2
   thespis_remote        : { path: ../../../../thespis_remote }
-  thespis_impl          : ^0.3
+  thespis_impl          : 0.3

@@ -28,11 +28,11 @@ _thespis_remote_ allows you to send actor messages to remote processes. The requ
 With [cargo add](https://github.com/killercup/cargo-edit):
 `cargo add thespis_remote`
 
-With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
+With [cargo yml](https://github.com/najamelan/cargo-yml):
 ```yaml
 dependencies:
 
-   thespis_remote: ^0.1
+   thespis_remote: 0.1
 ```
 
 In Cargo.toml:

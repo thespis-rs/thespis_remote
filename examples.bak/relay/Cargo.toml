@@ -1,4 +1,19 @@
-# Auto-generated from "Cargo.yml"
+# Generated from Cargo.yml by the cargo-yml plugin. Do not edit by hand: change Cargo.yml instead.
+
+[package]
+version = "0.1.0"
+name = "thespis_remote_impl_relay_example"
+edition = "2018"
+authors = ["Naja Melan <najamelan@autistici.org>"]
+description = "Reference implementation for thespis remote actors"
+license = "Unlicense"
+homepage = "https://github.com/thespis-rs/thespis_remote_impl"
+repository = "https://github.com/thespis-rs/thespis_remote_impl"
+documentation = "https://docs.rs/thespis_remote_impl"
+readme = "README.md"
+keywords = ["async", "futures", "actor", "thespis"]
+categories = ["Asynchronous", "Concurrency", "network-programming"]
+
 [[bin]]
 name = "client"
 path = "src/client.rs"
@@ -12,79 +27,27 @@ name = "relay"
 path = "src/relay.rs"
 
 [dependencies]
-flexi_logger = "^0.14"
-futures_cbor_codec = "^0.2"
-futures_codec = "^0.3"
-futures_ringbuf = "^0.2"
-hex = "^0.4"
-log = "^0.4"
-once_cell = "^1"
-pharos = "^0.4"
-simple_logger = "^1"
-
-[dependencies.async-std]
-features = ["attributes"]
-version = "^1"
-
-[dependencies.async_executors]
-features = ["async_std"]
-version = "0.3.0"
-
-[dependencies.byteorder]
-version = "^1.3"
-
-[dependencies.bytes]
-version = "^0.4"
-
-[dependencies.futures]
-default-features = false
-features = ["std", "compat", "thread-pool"]
-version = "^0.3"
-
-[dependencies.num-derive]
-version = "^0.3"
-
-[dependencies.num-traits]
-version = "^0.2"
-
-[dependencies.rand]
-default-features = false
-version = "^0.7"
-
-[dependencies.regex]
-features = ["pattern"]
-version = "^1"
-
-[dependencies.serde]
-default-features = false
-features = ["derive"]
-version = "^1"
-
-[dependencies.serde_cbor]
-version = "^0.10"
-
-[dependencies.thespis]
-version = "0.1.0-alpha"
-
-[dependencies.thespis_impl]
-path = "../../../thespis_impl"
-
-[dependencies.thespis_remote]
-path = "../../../thespis_remote"
-
-[dependencies.twox-hash]
-version = "^1.1"
-
-[package]
-authors = ["Naja Melan <najamelan@autistici.org>"]
-categories = ["Asynchronous", "Concurrency", "network-programming"]
-description = "Reference implementation for thespis remote actors"
-documentation = "https://docs.rs/thespis_remote_impl"
-edition = "2018"
-homepage = "https://github.com/thespis-rs/thespis_remote_impl"
-keywords = ["async", "futures", "actor", "thespis"]
-license = "Unlicense"
-name = "thespis_remote_impl_relay_example"
-readme = "README.md"
-repository = "https://github.com/thespis-rs/thespis_remote_impl"
-version = "0.1.0"
+thespis = { version = "0.1.0-alpha" }
+thespis_impl = { path = "../../../thespis_impl" }
+thespis_remote = { path = "../../../thespis_remote" }
+futures = { version = "0.3", features = ["std", "compat", "thread-pool"], default-features = false }
+log = "0.4"
+simple_logger = "1"
+regex = { version = "1", features = ["pattern"] }
+once_cell = "1"
+futures_codec = "0.3"
+futures_cbor_codec = "0.2"
+serde_cbor = { version = "0.10" }
+serde = { version = "1", default-features = false, features = ["derive"] }
+bytes = { version = "0.4" }
+num-traits = { version = "0.2" }
+num-derive = { version = "0.3" }
+twox-hash = { version = "1.1" }
+byteorder = { version = "1.3" }
+rand = { version = "0.7", default-features = false }
+pharos = "0.4"
+flexi_logger = "0.14"
+hex = "0.4"
+async-std = { version = "1", features = ["attributes"] }
+async_executors = { version = "0.3.0", features = ["async_std"] }
+futures_ringbuf = "0.2"
