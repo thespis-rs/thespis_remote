@@ -16,11 +16,8 @@ pub use
 	conn_id    :: * ,
 	service_id :: * ,
 	wire_err   :: * ,
+	wire_type  :: * ,
 };
-
-
-
-pub(crate) use wire_type::WireType;
 
 
 
@@ -100,7 +97,7 @@ pub trait WireFormat: Message< Return = Result<(), PeerErr> > + Default + Clone 
 
 
 	/// Deciphers from the sid and cid values what kind of message this is. It distinguishes between
-	/// the variants in `WireType`.
+	/// the variants in [`WireType`].
 	//
 	fn kind( &self ) -> WireType
 	{
