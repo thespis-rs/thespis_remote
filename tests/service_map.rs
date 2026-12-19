@@ -8,8 +8,6 @@
 // - Test ServiceID::Debug
 // - Test adding services at runtime.
 //
-
-
 mod common;
 
 use common         :: *                           ;
@@ -92,11 +90,10 @@ async fn clone()
 {
 	// Create a service map
 	//
-	let sm = add_show_sum();
-
+	let sm     = add_show_sum();
 	let serial = format!( "{:?}", sm );
 
-	assert_eq!( serial, format!( "{:?}", sm ) );
+	assert_eq!( serial, format!("{:?}", sm) );
 }
 
 
@@ -113,9 +110,8 @@ async fn debug()
 {
 	// Create mailbox for peer
 	//
-	let (sum_addr, _) = Addr::<Sum>::builder( "for_debug" ).build();
-
-	let mut sm = remotes::Services::new();
+	let     (sum_addr, _) = Addr::<Sum>::builder( "for_debug" ).build();
+	let mut sm            = remotes::Services::new();
 
 	sm.register_handler::< Add  >( sum_addr.clone_box() );
 	sm.register_handler::< Show >( sum_addr.clone_box() );
@@ -136,7 +132,7 @@ async fn debug()
 		&id, &id
 	);
 
-	assert_eq!( txt, format!( "{:?}", sm ) );
+	assert_eq!( txt, format!("{:?}", sm) );
 }
 
 
@@ -150,8 +146,6 @@ async fn debug_service_id()
 	// Unfortunately we can only register the service in Services::new. TODO: document this.
 	//
 	let _sm = remotes::Services::new();
-
 	use remotes::Service;
-
-	assert_eq!( "ServiceID: remotes::Add (0x6440cfd17c374646)", format!( "{:?}", Add::sid() ) );
+	assert_eq!( "ServiceID: remotes::Add (0x6440cfd17c374646)", format!("{:?}", Add::sid()) );
 }

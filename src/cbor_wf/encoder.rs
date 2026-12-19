@@ -56,7 +56,6 @@ impl<T> Sink<CborWF> for Encoder<T> where T: AsyncWrite + Unpin
 
 
 		self.buffer = Some( (msg, 0) );
-
 		Ok(())
 	}
 
@@ -83,7 +82,7 @@ impl<T> Sink<CborWF> for Encoder<T> where T: AsyncWrite + Unpin
 						Poll::Ready( Ok(0) ) =>
 						// TODO: what to do? normally means connection closed.
 						{
-							return Err( WireErr::from( io::Error::from(io::ErrorKind::ConnectionAborted) ) ).into();
+							return Err( WireErr::from(io::Error::from(io::ErrorKind::ConnectionAborted)) ).into();
 						}
 
 						Poll::Ready( Ok(x) ) =>

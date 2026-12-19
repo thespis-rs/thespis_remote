@@ -40,7 +40,6 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>
 	{
 		trace!( "RelayMap: Incoming Send for relayed actor." );
-
 		let sid = msg.sid();
 
 		// This sid should be in our map.
@@ -92,13 +91,12 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>
 	{
 		trace!( "RelayMap: Incoming Call for relayed actor." );
-
 		let sid = frame.sid();
 
 		match &*self.handler.lock()
 		{
-			ServiceHandler::Address(a) => Ok( make_call( a.clone_box(), frame, ctx ).boxed() ) ,
-			ServiceHandler::Closure(c) => Ok( make_call( c( &sid )    , frame, ctx ).boxed() ) ,
+			ServiceHandler::Address(a) => Ok( make_call(a.clone_box(), frame, ctx).boxed() ) ,
+			ServiceHandler::Closure(c) => Ok( make_call(c(&sid)      , frame, ctx).boxed() ) ,
 		}
 	}
 
@@ -121,7 +119,10 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 //
 async fn make_call<T, Wf: WireFormat + Send + 'static>( mut relay: Box<T>, frame: Wf, ctx: PeerErrCtx )
 
-	-> Result< Response<Wf>, PeerErr > where T: Address< Call<Wf>, Error = ThesErr > + ?Sized
+	-> Result< Response<Wf>, PeerErr >
+
+	where T: Address< Call<Wf>, Error = ThesErr > + ?Sized
+
 {
 	let cid        = frame.cid();
 	let ctx        = ctx.context( "Process incoming Call to relay".to_string() );
@@ -183,8 +184,7 @@ async fn make_call<T, Wf: WireFormat + Send + 'static>( mut relay: Box<T>, frame
 			// Put the old cid back!
 			//
 			resp.set_cid(cid);
-
-			Ok( Response::CallResponse( CallResponse::new(resp) ) )
+			Ok( Response::CallResponse(CallResponse::new(resp)) )
 		}
 
 		// The relayed remote had errors while processing the request, such as deserialization.

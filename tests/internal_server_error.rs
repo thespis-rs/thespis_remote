@@ -19,7 +19,6 @@ use common::import  :: *       ;
 async fn no_handler()
 {
 	// flexi_logger::Logger::with_str( "trace" ).start().unwrap();
-
 	let (server, client) = Endpoint::pair( 64, 64 );
 
 
@@ -55,8 +54,7 @@ async fn no_handler()
 		// Call the service and receive the response
 		//
 		let mut addr = remotes::RemoteAddr::new( peera.clone() );
-
-		let res = addr.call( Add(5) ).await;
+		let     res  = addr.call( Add(5) ).await;
 
 
 		assert!( matches!( res,

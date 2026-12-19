@@ -3,8 +3,6 @@
 // - ... a bunch of stuff to be written ...
 // ✔ use with addr -> already tested in relay.rs
 // ✔ test a load balancing scenario
-
-
 mod common;
 
 use common         :: *                ;
@@ -19,19 +17,15 @@ use common::import :: { *, assert_eq } ;
 async fn relay_once_load_balance()
 {
 	// flexi_logger::Logger::with_str( "trace" ).start().unwrap();
-
-	let (bc, cb) = Endpoint::pair( 64, 64 );
-
-	let (provider_cx, provider_handle)   = provider( Some( "provider1".into() ), AsyncStd ).await;
-	let (provider_cx2, provider_handle2) = provider( Some( "provider1".into() ), AsyncStd ).await;
+	let (bc          , cb              ) = Endpoint::pair( 64, 64 );
+	let (provider_cx , provider_handle ) = provider( Some("provider1".into()), AsyncStd ).await;
+	let (provider_cx2, provider_handle2) = provider( Some("provider1".into()), AsyncStd ).await;
 
 
 	// --------------------------------------
-
 	let consumer = async move
 	{
 		debug!( "start mailbox for consumer_to_relay" );
-
 		let (mut to_relay, _) = peer_connect( cb, AsyncStd, "consumer_to_relay" ).await;
 
 		// Call the service and receive the response
@@ -46,7 +40,7 @@ async fn relay_once_load_balance()
 		//
 		for _ in 0..2
 		{
-			assert_eq!( addr.call( Add(5) ).await, Ok(()) );
+			assert_eq!( addr.call(Add(5)).await, Ok(()) );
 
 			addr.send( Add(5) ).await.expect( "Send failed" );
 		}
@@ -121,12 +115,11 @@ async fn debug()
 
 	let id = peer_addr.id();
 
-	AsyncStd.spawn( mb.start( peer ).map( |_| () ) ).expect( "Start mailbox of Peer" );
+	AsyncStd.spawn( mb.start(peer).map(|_| ()) ).expect( "Start mailbox of Peer" );
 
 	let add  = <Add as remotes::Service>::sid();
 	let show = <Show as remotes::Service>::sid();
-
-	let rm = RelayMap::new( ServiceHandler::Address( Box::new(peer_addr) ), vec![add, show] );
+	let rm   = RelayMap::new( ServiceHandler::Address(Box::new(peer_addr)), vec![add, show] );
 
 	// All tests from the same file seem to run in the same process, so sometimes
 	// if the test for clone has run first, the ID will be 1.
@@ -143,5 +136,5 @@ async fn debug()
 		&id
 	);
 
-	assert_eq!( txt, format!( "{:?}", rm ) );
+	assert_eq!( txt, format!("{:?}", rm) );
 }

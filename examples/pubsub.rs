@@ -15,12 +15,12 @@
 use
 {
 	async_executors :: { AsyncStd, SpawnHandleExt } ,
-	futures::future :: FutureExt                    ,
-	futures_ringbuf :: Endpoint                     ,
+	futures::future :: { FutureExt                } ,
+	futures_ringbuf :: { Endpoint                 } ,
 	serde           :: { Deserialize, Serialize   } ,
-	std::sync       :: Arc                          ,
-	thespis         :: *                            ,
-	thespis_impl    :: *                            ,
+	std::sync       :: { Arc                      } ,
+	thespis         :: { *                        } ,
+	thespis_impl    :: { *                        } ,
 	thespis_remote  :: { *, service_map           } ,
 	tracing         :: { info, trace              } ,
 };
@@ -77,7 +77,7 @@ async fn alice( conn: Endpoint ) { subscriber( conn, "Alice" ).await; }
 
 async fn subscriber( conn: Endpoint, name: &'static str )
 {
-	let addr_handler = Addr::builder( format!( "{}-Sum", name ) )
+	let addr_handler = Addr::builder( format!("{}-Sum", name) )
 
 		.spawn( Sum { count: 0, name }, &AsyncStd )
 		.expect( "spawn actor mailbox" );
@@ -94,7 +94,7 @@ async fn subscriber( conn: Endpoint, name: &'static str )
 	//
 	let mut sm = remote::Services::new();
 
-	sm.register_handler::<Add>( Box::new( addr_handler.clone() ) );
+	sm.register_handler::<Add>( Box::new(addr_handler.clone()) );
 
 	// Register service map with peer
 	//
@@ -102,7 +102,7 @@ async fn subscriber( conn: Endpoint, name: &'static str )
 
 	// Start the peer actor
 	//
-	let peer_handle = AsyncStd.spawn_handle( peer_mb.start( peer ).map( |_| () ) ).expect( "start mailbox of Peer" );
+	let peer_handle = AsyncStd.spawn_handle( peer_mb.start(peer).map(|_| ()) ).expect( "start mailbox of Peer" );
 
 	// Wait for the connection to close, which will automatically stop the peer.
 	//
@@ -122,13 +122,8 @@ async fn carol( conn: Endpoint )
 		CborWF::create_peer( "carol_to_relay", conn, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
 
 
-	let mut addr = remote::RemoteAddr::new( relay_addr.clone() );
-
-
-	let relay_handle =
-
-		AsyncStd.spawn_handle( relay_mb.start( relay_peer ).map( |_| () ) ).expect( "start mailbox of Peer" );
-
+	let mut addr         = remote::RemoteAddr::new( relay_addr.clone() );
+	let     relay_handle = AsyncStd.spawn_handle( relay_mb.start(relay_peer).map(|_| ()) ).expect( "start mailbox of Peer" );
 
 	// Pubsub only works with sends.
 	//
@@ -168,27 +163,16 @@ async fn relay( to_alice: Endpoint, to_bob: Endpoint, to_carol: Endpoint )
 
 	// Get the service id
 	//
-	let add    = <Add as remote::Service>::sid();
-	let mut ps = PubSub::new( vec![add] );
+	let     add = <Add as remote::Service>::sid();
+	let mut ps  = PubSub::new( vec![add] );
 
-	ps.subscribe( Box::new( alice_addr.clone() ) );
-	ps.subscribe( Box::new( bob_addr.clone()   ) );
-
+	ps.subscribe( Box::new(alice_addr.clone()) );
+	ps.subscribe( Box::new(bob_addr.clone()) );
 	carol_peer.register_services( Arc::new(ps) );
 
-
-	let alice_handle =
-
-		AsyncStd.spawn_handle( alice_mb.start( alice_peer ).map( |_| () ) ).expect( "start mailbox of Peer" );
-
-
-	let bob_handle = AsyncStd.spawn_handle( bob_mb.start( bob_peer ).map( |_| () ) ).expect( "start mailbox of Peer" );
-
-
-	let carol_handle =
-
-		AsyncStd.spawn_handle( carol_mb.start( carol_peer ).map( |_| () ) ).expect( "start mailbox of Peer" );
-
+	let alice_handle = AsyncStd.spawn_handle( alice_mb.start(alice_peer).map(|_| ()) ).expect( "start mailbox of Peer" );
+	let bob_handle   = AsyncStd.spawn_handle( bob_mb.start(bob_peer).map(|_| ()) ).expect( "start mailbox of Peer" );
+	let carol_handle = AsyncStd.spawn_handle( carol_mb.start(carol_peer).map(|_| ()) ).expect( "start mailbox of Peer" );
 
 	// When carol closes the connection, we will propagate that close to bob and alice.
 	//
@@ -227,13 +211,12 @@ async fn main()
 
 
 	let (alice_relay, relay_alice) = Endpoint::pair( 64, 64 );
-	let (bob_relay, relay_bob)     = Endpoint::pair( 64, 64 );
+	let (bob_relay  , relay_bob  ) = Endpoint::pair( 64, 64 );
 	let (carol_relay, relay_carol) = Endpoint::pair( 64, 64 );
-
-	let relay = relay( relay_alice, relay_bob, relay_carol );
-	let alice = alice( alice_relay );
-	let bob   = bob( bob_relay );
-	let carol = carol( carol_relay );
+	let relay                      = relay( relay_alice, relay_bob, relay_carol );
+	let alice                      = alice( alice_relay );
+	let bob                        = bob( bob_relay );
+	let carol                      = carol( carol_relay );
 
 	futures::join!( relay, alice, bob, carol );
 }

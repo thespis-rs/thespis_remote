@@ -160,7 +160,7 @@ impl Handler<ChangeNick> for Server
 	fn handle( &mut self, change_nick: ChangeNick ) -> Return< Result<(), ChatErr> > { Box::pin( async move
 	{
 		let mut user_data = self.users.remove( &change_nick.sid ).expect( "join first" );
-		let validate      = self.validate_nick( &change_nick.nick, Some( &user_data.nick.clone() ) );
+		let     validate  = self.validate_nick( &change_nick.nick, Some(&user_data.nick.clone()) );
 
 		match validate
 		{

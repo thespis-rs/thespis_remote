@@ -40,8 +40,7 @@ impl Color
 	pub fn light( self ) -> Self
 	{
 		if self.is_dark() { self.invert() }
-
-		else { self }
+		else              { self          }
 	}
 
 
@@ -50,8 +49,7 @@ impl Color
 	pub fn dark( self ) -> Self
 	{
 		if self.is_light() { self.invert() }
-
-		else { self }
+		else               { self          }
 	}
 
 
@@ -63,7 +61,6 @@ impl Color
 		self.g = 255 - self.g;
 		self.b = 255 - self.b;
 		self.a = 255 - self.a;
-
 		self
 	}
 

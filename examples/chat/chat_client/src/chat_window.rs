@@ -40,12 +40,19 @@ impl ChatWindow
 		let m: HtmlElement = document().create_element( "span" ).expect_throw( "create span" ).unchecked_into();
 		let t: HtmlElement = document().create_element( "span" ).expect_throw( "create span" ).unchecked_into();
 
-		n.style().set_property( "color", &color.to_css() ).expect_throw( "set color" );
+
+		n.style()
+
+			.set_property( "color", &color.to_css() )
+			.expect_throw( "set color" );
 
 
 		if color_all
 		{
-			m.style().set_property( "color", &color.to_css() ).expect_throw( "set color" );
+			m.style()
+
+				.set_property( "color", &color.to_css() )
+				.expect_throw( "set color" );
 		}
 
 
@@ -53,14 +60,13 @@ impl ChatWindow
 		//
 		let time = Date::new( &(time * 1000.0).into() );
 
-		n.set_inner_text( &format!( "{}: ", nick ) );
-		m.set_inner_text( line );
-		t.set_inner_text( &format!( "{:02}:{:02}:{:02} - ", time.get_hours(), time.get_minutes(), time.get_seconds() ) );
+		n.set_inner_text( &format!("{}: ", nick)                                                                     );
+		m.set_inner_text(  line                                                                                      );
+		t.set_inner_text( &format!("{:02}:{:02}:{:02} - ", time.get_hours(), time.get_minutes(), time.get_seconds()) );
 
-		n.set_class_name( "nick" );
+		n.set_class_name( "nick"         );
 		m.set_class_name( "message_text" );
-		t.set_class_name( "time" );
-
+		t.set_class_name( "time"         );
 		p.append_child( &t ).expect_throw( "Couldn't append child" );
 		p.append_child( &n ).expect_throw( "Couldn't append child" );
 		p.append_child( &m ).expect_throw( "Couldn't append child" );
@@ -68,6 +74,7 @@ impl ChatWindow
 		// order is important here, we need to measure the scroll before adding the item
 		//
 		let max_scroll = self.div.scroll_height() - self.div.client_height();
+
 		self.div.append_child( &p ).expect_throw( "Coundn't append child" );
 
 		// Check whether we are scolled to the bottom. If so, we autoscroll new messages
@@ -88,6 +95,7 @@ impl Handler<Welcome> for ChatWindow
 		// TODO: srv_color get's copied here, which is a bit silly!
 		//
 		let color = self.srv_color;
+
 		self.append_line( msg.time as f64, "Server", &msg.txt, &color, true );
 
 		ready(()).boxed()
@@ -128,8 +136,7 @@ impl Handler<ChatMsg> for ChatWindow
 	{
 		// TODO: get rid of expect
 		//
-		let user = self.users.get_mut( &msg.sid ).expect_throw( "Couldn't find user" );
-
+		let user          = self.users.get_mut( &msg.sid ).expect_throw( "Couldn't find user" );
 		let (nick, color) = user.call( UserInfo {} ).await.expect_throw( "call user" );
 
 		self.append_line( msg.time, &nick, &msg.txt, &color, false );
@@ -176,11 +183,11 @@ impl Handler<NewUser> for ChatWindow
 
 			self.append_line
 			(
-				msg.time                                            ,
-				"Server"                                            ,
-				&format!( "We welcome a new user, {}!", &msg.nick ) ,
-				&color                                              ,
-				true                                                ,
+				msg.time                                          ,
+				"Server"                                          ,
+				&format!("We welcome a new user, {}!", &msg.nick) ,
+				&color                                            ,
+				true                                              ,
 			);
 		}
 
@@ -211,8 +218,7 @@ impl Handler<UserLeft> for ChatWindow
 	{
 		// TODO: get rid of expect
 		//
-		let user = self.users.get_mut( &msg.sid ).expect_throw( "Couldn't find user" );
-
+		let user      = self.users.get_mut( &msg.sid ).expect_throw( "Couldn't find user" );
 		let (nick, _) = user.call( UserInfo {} ).await.expect_throw( "call user" );
 
 		self.users.remove( &msg.sid );
@@ -221,11 +227,11 @@ impl Handler<UserLeft> for ChatWindow
 
 		self.append_line
 		(
-			msg.time                                ,
-			"Server"                                ,
-			&format!( "Sadly, {} left us.", &nick ) ,
-			&color                                  ,
-			true                                    ,
+			msg.time                              ,
+			"Server"                              ,
+			&format!("Sadly, {} left us.", &nick) ,
+			&color                                ,
+			true                                  ,
 		);
 	})}
 
@@ -253,7 +259,6 @@ impl Message for AnnounceNick
 }
 
 
-
 impl Handler<AnnounceNick> for ChatWindow
 {
 	fn handle( &mut self, msg: AnnounceNick ) -> Return<()>
@@ -261,8 +266,7 @@ impl Handler<AnnounceNick> for ChatWindow
 		// TODO: srv_color get's copied here, which is a bit silly!
 		//
 		let color = self.srv_color;
-
-		let txt = format!( "{} has changed names => {}.", &msg.old, &msg.new );
+		let txt   = format!( "{} has changed names => {}.", &msg.old, &msg.new );
 
 		self.append_line( msg.time, "Server", &txt, &color, true );
 

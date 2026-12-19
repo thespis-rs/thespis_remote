@@ -21,7 +21,6 @@
 	variant_size_differences      ,
 )]
 
-
     mod cbor_wf           ;
 pub mod peer              ;
     mod relay_map         ;
@@ -73,45 +72,45 @@ mod import
 		async_executors :: { JoinHandle, SpawnHandle, SpawnHandleExt             } ,
 		async_nursery   :: { NurseExt, Nursery, NurseryStream                    } ,
 		byteorder       :: { LittleEndian, ReadBytesExt, WriteBytesExt           } ,
-		futures_timer   :: Delay                                                   ,
-		once_cell::sync :: Lazy as SyncLazy                                        ,
-		parking_lot     :: Mutex                                                   ,
+		futures_timer   :: { Delay                                               } ,
+		once_cell::sync :: { Lazy as SyncLazy                                    } ,
+		parking_lot     :: { Mutex                                               } ,
 		pharos          :: { Observable, Observe, ObserveConfig, PharErr, Pharos } ,
-		rand            :: Rng                                                     ,
+		rand            :: { Rng                                                 } ,
 		serde           :: { Deserialize, Serialize                              } ,
-		thespis         :: *                                                       ,
+		thespis         :: { *                                                   } ,
 		thespis_impl    :: { Addr, DynError, Mailbox, ThesErr, WeakAddr          } ,
 		tokio::sync     :: { OwnedSemaphorePermit, Semaphore                     } ,
-		tracing         :: *                                                       ,
-		twox_hash       :: XxHash64                                                ,
-
-		std::
-		{
-			collections  :: HashMap                    ,
-			convert      :: { TryFrom, TryInto       } ,
-			fmt                                        ,
-			future       :: Future                     ,
-			hash         :: Hasher                     ,
-			io                                         ,
-			marker       :: PhantomData                ,
-			pin          :: Pin                        ,
-			sync         :: Arc                        ,
-			sync::atomic :: { AtomicU64, Ordering::* } ,
-			task         :: { Context, Poll          } ,
-			time         :: Duration                   ,
-		},
+		tracing         :: { *                                                   } ,
+		twox_hash       :: { XxHash64                                            } ,
 
 		futures::
 		{
 			channel :: { mpsc::{ self, UnboundedSender as futUnboundSender }, oneshot } ,
-			future  :: FutureExt                                                        ,
+			future  :: { FutureExt                                                    } ,
 			pin_mut                                                                     ,
 			prelude :: { Sink, Stream                                                 } ,
-			sink    :: SinkExt                                                          ,
+			sink    :: { SinkExt                                                      } ,
 			stream  :: { FuturesUnordered, StreamExt                                  } ,
 			AsyncRead                                                                   ,
 			AsyncReadExt                                                                ,
 			AsyncWrite                                                                  ,
+		},
+
+		std::
+		{
+			collections  :: { HashMap                } ,
+			convert      :: { TryFrom, TryInto       } ,
+			fmt                                        ,
+			future       :: { Future                 } ,
+			hash         :: { Hasher                 } ,
+			io                                         ,
+			marker       :: { PhantomData            } ,
+			pin          :: { Pin                    } ,
+			sync         :: { Arc                    } ,
+			sync::atomic :: { AtomicU64, Ordering::* } ,
+			task         :: { Context, Poll          } ,
+			time         :: { Duration               } ,
 		},
 	};
 

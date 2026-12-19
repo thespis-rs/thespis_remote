@@ -54,7 +54,6 @@ impl<Wf: WireFormat> Peer<Wf>
 					let err = PeerErr::WireFormat { source: error, ctx };
 
 					Self::send_to_self( &mut addr, RequestError::from(err) ).await?;
-
 					return Ok( Response::Nothing );
 				}
 			};
@@ -96,7 +95,7 @@ impl<Wf: WireFormat> Peer<Wf>
 									error!
 									(
 										"{}: The semaphore for backpressure was closed externally." ,
-										Peer::identify_addr( &addr )                                ,
+										Peer::identify_addr(&addr)                                  ,
 									);
 
 									let ctx = Self::err_ctx
@@ -114,7 +113,6 @@ impl<Wf: WireFormat> Peer<Wf>
 
 
 							trace!( "backpressure allows progress now." );
-
 							Some(p)
 						}
 					};

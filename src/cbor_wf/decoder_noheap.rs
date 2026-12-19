@@ -88,8 +88,7 @@ impl<T> Stream for DecoderNoHeap<T> where T: AsyncRead + Unpin
 							// TODO: is there some errors that would allow us to continue afterwards?
 							//
 							self.closed = true;
-
-							return Some( Err( WireErr::from(e) ) ).into();
+							return Some(Err( WireErr::from(e) )).into();
 						}
 					}
 				}
@@ -100,9 +99,13 @@ impl<T> Stream for DecoderNoHeap<T> where T: AsyncRead + Unpin
 				{
 					// TODO: this can truncate.
 					//
-					let len: usize =
+					let len: usize = in_progress.get_ref()[0..LEN_LEN]
 
-						in_progress.get_ref()[0..LEN_LEN].as_ref().read_u64::<LittleEndian>().unwrap().try_into().unwrap();
+						.as_ref()
+						.read_u64::<LittleEndian>()
+						.unwrap()
+						.try_into()
+						.unwrap();
 
 
 					if len > self.max_size
@@ -114,7 +117,7 @@ impl<T> Stream for DecoderNoHeap<T> where T: AsyncRead + Unpin
 							context : "CborWF Decoder".to_string() ,
 						};
 
-						return Poll::Ready( Some( Err(err) ) );
+						return Poll::Ready( Some(Err(err)) );
 					}
 
 
@@ -134,7 +137,6 @@ impl<T> Stream for DecoderNoHeap<T> where T: AsyncRead + Unpin
 					tmp.write_all( &in_progress.get_ref()[0..LEN_LEN] )?;
 
 					in_progress = tmp;
-
 					continue;
 				}
 
@@ -164,11 +166,11 @@ impl<T> Stream for DecoderNoHeap<T> where T: AsyncRead + Unpin
 						Poll::Ready( Ok(read) ) if read == to_read =>
 						{
 							in_progress.set_position( in_progress.position() + read as u64 );
+
 							debug_assert_eq!( len as u64, in_progress.position() );
 
 							let thes_wf = CborWF::try_from( in_progress.into_inner() )?;
-
-							return Poll::Ready( Some( Ok(thes_wf) ) );
+							return Poll::Ready( Some(Ok(thes_wf)) );
 						}
 
 						_ => unreachable!( "read more bytes than buffer size" )

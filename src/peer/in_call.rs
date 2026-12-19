@@ -55,7 +55,6 @@ impl<Wf: WireFormat + Send + 'static> Handler< IncomingCall<Wf> > for Peer<Wf>
 			None =>
 			{
 				let err = PeerErr::UnknownService { ctx };
-
 				return self.handle( RequestError::from(err) ).await;
 			}
 		};

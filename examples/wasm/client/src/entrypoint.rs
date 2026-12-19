@@ -1,18 +1,16 @@
 use
 {
-	async_executors       :: *           ,
-	log                   :: *           ,
-	thespis               :: *           ,
-	thespis_impl          :: *           ,
-	thespis_remote        :: *           ,
+	async_executors       :: { *                                      } ,
+	futures               :: { stream::StreamExt, task::LocalSpawnExt } ,
+	log                   :: { *                                      } ,
+	pharos                :: { Observable, ObserveConfig              } ,
+	thespis               :: { *                                      } ,
+	thespis_impl          :: { *                                      } ,
+	thespis_remote        :: { *                                      } ,
 	thespis_remote_wasm_example_common :: * ,
-	wasm_bindgen::prelude :: *           ,
-	wasm_bindgen_futures  :: spawn_local ,
-
-	pharos         :: { Observable, ObserveConfig } ,
-	ws_stream_wasm :: *                             ,
-
-	futures :: { stream::StreamExt, task::LocalSpawnExt } ,
+	wasm_bindgen::prelude :: { *                                      } ,
+	wasm_bindgen_futures  :: { spawn_local                            } ,
+	ws_stream_wasm        :: { *                                      } ,
 };
 
 
@@ -32,7 +30,6 @@ pub fn main() -> Result<(), JsValue>
 
 
 	// console_log::init_with_level( log::Level::Trace ).expect( "initialize logger" );
-
 	let program = async move
 	{
 		let (mut ws, ws_stream) = match WsMeta::connect( URL, None ).await
@@ -92,11 +89,9 @@ pub fn main() -> Result<(), JsValue>
 		// start new actor
 		//
 		// let mut addr = Addr::try_from( MyActor { count: 10 } ).expect( "create addres for MyActor" );
-
 		// send message and get future for result
 		//
-		let res = ping.call( Ping(10) ).await.expect( "Send Ping" );
-
+		let res      = ping.call( Ping(10) ).await.expect( "Send Ping" );
 		let window   = web_sys::window().expect( "no global `window` exists" );
 		let document = window.document().expect( "should have a document on window" );
 		let body     = document.body().expect( "document should have a body" );
@@ -105,7 +100,7 @@ pub fn main() -> Result<(), JsValue>
 		//
 		let div = document.create_element( "div" ).expect( "Failed to create div" );
 
-		div.set_inner_html( &format!( "The pong value is: {}", res ) );
+		div.set_inner_html( &format!("The pong value is: {}", res) );
 
 		body.append_child( &div ).expect( "Coundn't append child" );
 	};

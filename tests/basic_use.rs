@@ -24,7 +24,7 @@ async fn basic_remote()
 	{
 		// get a framed connection
 		//
-		let (_, _, handle) = peer_listen( server, Arc::new( add_show_sum() ), AsyncStd, "peera" ).await;
+		let (_, _, handle) = peer_listen( server, Arc::new(add_show_sum()), AsyncStd, "peera" ).await;
 
 		handle.await;
 
@@ -43,9 +43,9 @@ async fn basic_remote()
 		// The receiving end doesn't guarantee order of processing with send, so we only
 		// use call here.
 		//
-		assert_eq!( Ok(()), addr.call( Add(5) ).await );
-		assert_eq!( Ok(()), addr.call( Add(5) ).await );
-		assert_eq!( Ok(10), addr.call( Show   ).await );
+		assert_eq!( Ok(()), addr.call(Add(5)).await );
+		assert_eq!( Ok(()), addr.call(Add(5)).await );
+		assert_eq!( Ok(10), addr.call(Show  ).await );
 
 
 		peer_addr
@@ -131,11 +131,12 @@ async fn parallel()
 		// register Sum with peer as handler for Add and Show
 		//
 		let mut sm = parallel::Services::new();
+
 		sm.register_handler::<Show>( addr_handler.clone_box() );
 
 		peer.register_services( Arc::new(sm) );
 
-		AsyncStd.spawn( peer_mb.start( peer ).map( |_| () ) ).expect( "Failed to start mailbox of Peer" );
+		AsyncStd.spawn( peer_mb.start(peer).map(|_| ()) ).expect( "Failed to start mailbox of Peer" );
 	};
 
 
@@ -150,26 +151,30 @@ async fn parallel()
 
 		// Create mailbox for our handler
 		//
-		let addr_handler = Addr::builder( "Sum" ).spawn( Sum(19), &AsyncStd ).expect( "spawn actor mailbox" );
+		let addr_handler = Addr::builder( "Sum" )
+
+			.spawn( Sum(19), &AsyncStd )
+			.expect( "spawn actor mailbox" );
+
 
 		// register Sum with peer as handler for Add and Show
 		//
 		let mut sm = remotes::Services::new();
+
 		sm.register_handler::<Show>( addr_handler.clone_box() );
 
 		peer.register_services( Arc::new(sm) );
 
-		AsyncStd.spawn( peer_mb.start( peer ).map( |_| () ) ).expect( "Failed to start mailbox of Peer" );
+		AsyncStd.spawn( peer_mb.start(peer).map(|_| ()) ).expect( "Failed to start mailbox of Peer" );
 
 		// Create recipients
 		//
 		let mut remote = parallel::RemoteAddr::new( peer_addr.clone() );
+		let     resp   = remote.call( Show ).await.expect( "Call failed" );
 
-		let resp = remote.call( Show ).await.expect( "Call failed" );
 		assert_eq!( 19, resp );
 
 		// dbg!( resp );
-
 		peer_addr
 
 			.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
@@ -190,7 +195,6 @@ async fn parallel()
 async fn call_after_close_connection()
 {
 	// flexi_logger::Logger::with_str( "trace" ).start().unwrap();
-
 	let (mut server, client) = Endpoint::pair( 64, 64 );
 
 	let nodea = async move

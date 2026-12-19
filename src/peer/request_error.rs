@@ -65,7 +65,7 @@ impl<Wf: WireFormat> Handler<RequestError> for Peer<Wf>
 		// All errors get reported through pharos.
 		// expect: pharos shouldn't be closed unless we close it and we don't.
 		//
-		self.pharos.send( PeerEvent::Error( msg.error.clone() ) ).await.expect( "pharos not closed" );
+		self.pharos.send( PeerEvent::Error(msg.error.clone()) ).await.expect( "pharos not closed" );
 
 		// If it was a send, don't send errors to the remote. Only call buys into feedback.
 		//

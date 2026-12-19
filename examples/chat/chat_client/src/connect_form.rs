@@ -16,6 +16,7 @@ impl ConnectForm
 	pub fn new( server: Addr<App> ) -> Self
 	{
 		let cnick: HtmlInputElement = get_id( "connect_nick" ).unchecked_into();
+
 		cnick.set_value( random_name() );
 
 		// hide the connect form
@@ -30,9 +31,8 @@ impl ConnectForm
 	//
 	fn validate_connect_form() -> Result<(String, String), ()>
 	{
-		let nick_field: HtmlInputElement = get_id( "connect_nick" ).unchecked_into() ;
-		let url_field : HtmlInputElement = get_id( "connect_url"  ).unchecked_into() ;
-
+		let nick_field: HtmlInputElement = get_id( "connect_nick" ).unchecked_into();
+		let url_field : HtmlInputElement = get_id( "connect_url"  ).unchecked_into();
 		let nick = nick_field.value();
 		let url  = url_field.value();
 
@@ -132,7 +132,7 @@ impl Handler<ConnSubmitEvt> for ConnectForm
 			//
 			peer.register_services( Arc::new(sm) );
 
-			Bindgen.spawn_local( peer_mb.start_local( peer ).map( |_| () ) ).expect_throw( "spawn server peer" );
+			Bindgen.spawn_local( peer_mb.start_local(peer).map(|_| ()) ).expect_throw( "spawn server peer" );
 
 			debug!( "Trying to join" );
 
@@ -143,7 +143,13 @@ impl Handler<ConnSubmitEvt> for ConnectForm
 			{
 				Ok( welcome ) =>
 				{
-					self.form.style().set_property( "display", "none" ).expect_throw( "set cform display none" );
+					self
+
+						.form
+						.style()
+						.set_property( "display", "none" )
+						.expect_throw( "set cform display none" );
+
 
 					let connection = Connected { peer_addr, server_addr, welcome, ws };
 
@@ -153,7 +159,6 @@ impl Handler<ConnSubmitEvt> for ConnectForm
 				Err(e) =>
 				{
 					error!( "{}", e );
-
 					let cerror: HtmlElement = get_id( "connect_error" ).unchecked_into();
 
 					match e.kind()
@@ -171,7 +176,6 @@ impl Handler<ConnSubmitEvt> for ConnectForm
 						}
 
 						ChatErrKind::AlreadyJoined => {}
-
 						_ => unreachable!( "Unknown ChatErrKind" )
 					}
 				}
@@ -214,12 +218,12 @@ impl Handler<ConnResetEvt> for ConnectForm
 		let _ = &msg; // need to capture the entire struct.
 		msg.e.prevent_default();
 
-		let cnick : HtmlInputElement = get_id( "connect_nick"  ).unchecked_into() ;
-		let curl  : HtmlInputElement = get_id( "connect_url"   ).unchecked_into() ;
-		let cerror: HtmlElement = get_id     ( "connect_error" ).unchecked_into() ;
+		let cnick : HtmlInputElement = get_id( "connect_nick"  ).unchecked_into();
+		let curl  : HtmlInputElement = get_id( "connect_url"   ).unchecked_into();
+		let cerror: HtmlElement = get_id     ( "connect_error" ).unchecked_into();
 
-		cnick.set_value( random_name() );
-		curl.set_value( "ws://127.0.0.1:3012" );
+		cnick.set_value( random_name()         );
+		curl .set_value( "ws://127.0.0.1:3012" );
 
 		cerror.style().set_property( "display", "none" ).expect_throw( "set display none on cerror" );
 		cerror.set_inner_text("");

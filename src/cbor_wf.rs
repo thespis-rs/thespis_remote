@@ -104,7 +104,13 @@ impl CborWF
 
 	fn set_len( &mut self, len: u64 ) -> &mut Self
 	{
-		self.data.get_mut()[IDX_LEN..IDX_LEN + LEN_LEN].as_mut().write_u64::<LittleEndian>(len).unwrap();
+		self.data.get_mut()[IDX_LEN..IDX_LEN + LEN_LEN]
+
+			.as_mut()
+			.write_u64::<LittleEndian>(len)
+			.unwrap();
+
+
 		self
 	}
 }
@@ -148,9 +154,8 @@ impl WireFormat for CborWF
 		-> Result<(Peer<CborWF>, Mailbox< Peer<CborWF> >, WeakAddr< Peer<CborWF> >), PeerErr>
 	{
 		let (reader, writer) = socket.split();
-
-		let stream = decoder::Decoder::new( reader, max_size_read );
-		let sink   = encoder::Encoder::new( writer, max_size_write );
+		let stream           = decoder::Decoder::new( reader, max_size_read );
+		let sink             = encoder::Encoder::new( writer, max_size_write );
 
 		// We will create 2 separate channels to the same mailbox.
 		// One for high priority (outbound) and one for low priority
@@ -160,21 +165,17 @@ impl WireFormat for CborWF
 		// prioritized over taking more inbound work. This will keep the
 		// system from congesting.
 		//
-		let (low_tx, low_rx)   = futures::channel::mpsc::channel( BOUNDED );
-		let (high_tx, high_rx) = futures::channel::mpsc::channel( BOUNDED );
-
-		let strategy = |_: &mut ()| PollNext::Left;
-		let rx       = Box::new( select_with_strategy( high_rx, low_rx, strategy ) );
-
-		let low_tx  = low_tx.sink_map_err( |e| -> DynError { Box::new(e) } );
-		let high_tx = high_tx.sink_map_err( |e| -> DynError { Box::new(e) } );
-
-		let mb       = Mailbox::new( name, rx );
-		let addr_in  = mb.addr( Box::new( low_tx  ) ) ;
-		let addr_out = mb.addr( Box::new( high_tx ) ) ;
-		let weak_out = addr_out.weak();
-
-		let peer = Peer::new( addr_in, addr_out, stream, sink, Arc::new(exec), bp, grace_period )?;
+		let (low_tx , low_rx ) = futures::channel::mpsc::channel( BOUNDED ) ;
+		let (high_tx, high_rx) = futures::channel::mpsc::channel( BOUNDED ) ;
+		let strategy           = |_: &mut ()| PollNext::Left                ;
+		let rx                 = Box::new( select_with_strategy(high_rx, low_rx, strategy) ) ;
+		let low_tx             = low_tx.sink_map_err( |e| -> DynError { Box::new(e) } )      ;
+		let high_tx            = high_tx.sink_map_err( |e| -> DynError { Box::new(e) } )     ;
+		let mb                 = Mailbox::new( name, rx )     ;
+		let addr_in            = mb.addr( Box::new(low_tx ) ) ;
+		let addr_out           = mb.addr( Box::new(high_tx) ) ;
+		let weak_out           = addr_out.weak()              ;
+		let peer               = Peer::new( addr_in, addr_out, stream, sink, Arc::new(exec), bp, grace_period )?;
 
 		Ok( (peer, mb, weak_out) )
 	}
@@ -190,13 +191,24 @@ impl WireFormat for CborWF
 	{
 		// TODO: is this the most efficient way?
 		//
-		self.data.get_ref()[IDX_SID..IDX_SID + LEN_SID].as_ref().read_u64::<LittleEndian>().unwrap().into()
+		self.data.get_ref()[IDX_SID..IDX_SID + LEN_SID]
+
+			.as_ref()
+			.read_u64::<LittleEndian>()
+			.unwrap()
+			.into()
 	}
 
 
 	fn set_sid( &mut self, sid: ServiceID ) -> &mut Self
 	{
-		self.data.get_mut()[IDX_SID..IDX_SID + LEN_SID].as_mut().write_u64::<LittleEndian>( sid.into() ).unwrap();
+		self.data.get_mut()[IDX_SID..IDX_SID + LEN_SID]
+
+			.as_mut()
+			.write_u64::<LittleEndian>( sid.into() )
+			.unwrap();
+
+
 		self
 	}
 
@@ -205,13 +217,24 @@ impl WireFormat for CborWF
 	//
 	fn cid( &self ) -> ConnID
 	{
-		self.data.get_ref()[IDX_CID..IDX_CID + LEN_CID].as_ref().read_u64::<LittleEndian>().unwrap().into()
+		self.data.get_ref()[IDX_CID..IDX_CID + LEN_CID]
+
+			.as_ref()
+			.read_u64::<LittleEndian>()
+			.unwrap()
+			.into()
 	}
 
 
 	fn set_cid( &mut self, cid: ConnID ) -> &mut Self
 	{
-		self.data.get_mut()[IDX_CID..IDX_CID + LEN_CID].as_mut().write_u64::<LittleEndian>( cid.into() ).unwrap();
+		self.data.get_mut()[IDX_CID..IDX_CID + LEN_CID]
+
+			.as_mut()
+			.write_u64::<LittleEndian>( cid.into() )
+			.unwrap();
+
+
 		self
 	}
 
@@ -228,7 +251,11 @@ impl WireFormat for CborWF
 	//
 	fn len( &self ) -> u64
 	{
-		self.data.get_ref()[IDX_LEN..IDX_LEN + LEN_LEN].as_ref().read_u64::<LittleEndian>().unwrap()
+		self.data.get_ref()[IDX_LEN..IDX_LEN + LEN_LEN]
+
+			.as_ref()
+			.read_u64::<LittleEndian>()
+			.unwrap()
 	}
 
 
@@ -237,12 +264,10 @@ impl WireFormat for CborWF
 	fn with_capacity( size: usize ) -> Self
 	{
 		trace!( "creating wf with capacity: {}", size );
-
-		let mut wf = Self { data: io::Cursor::new( Vec::with_capacity( size + LEN_HEADER ) ) };
+		let mut wf = Self { data: io::Cursor::new( Vec::with_capacity(size + LEN_HEADER) ) };
 
 		wf.data.write_all( &[0u8; LEN_HEADER] ).unwrap();
 		wf.set_len( LEN_HEADER as u64 );
-
 		wf
 	}
 }
@@ -258,8 +283,8 @@ impl io::Write for CborWF
 		self.data.write(buf).map( |written|
 		{
 			trace!( "writing wf with mesg length: {}", self.len() + written as u64 - LEN_HEADER as u64 );
-
 			self.set_len( self.len() + written as u64 );
+
 			written
 		})
 	}
@@ -280,10 +305,9 @@ impl Default for CborWF
 	//
 	fn default() -> Self
 	{
-		let mut wf = Self { data: io::Cursor::new( Vec::with_capacity( LEN_HEADER * 2 ) ) };
+		let mut wf = Self { data: io::Cursor::new( Vec::with_capacity(LEN_HEADER * 2) ) };
 
 		wf.write_all( &[0u8; LEN_HEADER] ).unwrap();
-
 		wf
 	}
 }
@@ -328,7 +352,7 @@ mod tests
 	//
 	use
 	{
-		async_executors :: AsyncStd                              ,
+		async_executors :: { AsyncStd                          } ,
 		crate           :: { MockConnection, TestSuite         } ,
 		futures::io     :: { AsyncReadExt, ReadHalf, WriteHalf } ,
 		super           :: { *, assert_eq                      } ,
@@ -347,7 +371,6 @@ mod tests
 
 		assert!( wf.sid().is_null() );
 		assert!( wf.cid().is_null() );
-
 		assert_eq!( 0, wf.msg().len() );
 	}
 
@@ -364,7 +387,6 @@ mod tests
 
 		assert!( wf.sid().is_null() );
 		assert!( wf.cid().is_null() );
-
 		assert_eq!( 0, wf.msg().len() );
 	}
 
@@ -376,6 +398,7 @@ mod tests
 		let mut wf = CborWF::default();
 
 		wf.set_len(33);
+
 		assert_eq!( wf.len(), 33 );
 	}
 
@@ -384,10 +407,11 @@ mod tests
 	//
 	fn set_sid()
 	{
-		let mut wf = CborWF::default();
-		let sid    = ServiceID::from_seed( &[1, 2, 3] );
+		let mut wf  = CborWF::default();
+		let     sid = ServiceID::from_seed( &[1, 2, 3] );
 
 		wf.set_sid(sid);
+
 		assert_eq!( wf.sid(), sid );
 	}
 
@@ -396,10 +420,11 @@ mod tests
 	//
 	fn set_cid()
 	{
-		let mut wf = CborWF::default();
-		let cid    = ConnID::random();
+		let mut wf  = CborWF::default();
+		let     cid = ConnID::random();
 
 		wf.set_cid(cid);
+
 		assert_eq!( wf.cid(), cid );
 	}
 
@@ -411,9 +436,8 @@ mod tests
 	fn frame( socket: Box<dyn MockConnection>, max_size: usize ) -> (Encoder<Writer>, Decoder<Reader>)
 	{
 		let (reader, writer) = socket.split();
-
-		let stream = Decoder::new( reader, max_size );
-		let sink   = Encoder::new( writer, max_size );
+		let stream           = Decoder::new( reader, max_size );
+		let sink             = Encoder::new( writer, max_size );
 
 		(sink, stream)
 	}
@@ -431,10 +455,9 @@ mod tests
 
 	fn frame_noheap( socket: Box<dyn MockConnection>, max_size: usize ) -> (Encoder<Writer>, DecoderNoHeap<Reader>)
 	{
-		let (reader, writer) = socket.split();
-
-		let stream = DecoderNoHeap::new( reader, max_size );
-		let sink   = Encoder::new( writer, max_size );
+		let (reader, writer) = socket.split()                         ;
+		let stream           = DecoderNoHeap::new( reader, max_size ) ;
+		let sink             = Encoder      ::new( writer, max_size ) ;
 
 		(sink, stream)
 	}

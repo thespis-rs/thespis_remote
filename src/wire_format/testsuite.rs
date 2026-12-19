@@ -17,7 +17,7 @@ use
 	crate             :: { import::*, *                              } ,
 	futures           :: { join, task::{ LocalSpawn, LocalSpawnExt } } ,
 	futures_ringbuf   :: { Dictator, Endpoint, Sketchy               } ,
-	pretty_assertions :: assert_eq                                     ,
+	pretty_assertions :: { assert_eq                                 } ,
 };
 
 
@@ -82,15 +82,14 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 	//
 	pub async fn send_all( &self )
 	{
-		let (trans_a, trans_b) = Endpoint::pair( 64, 64 );
-		let (mut sink_a, _)    = (self.factory)( Box::new(trans_a), 64 );
-		let (_, mut stream_b)  = (self.factory)( Box::new(trans_b), 64 );
+		let     (trans_a, trans_b) = Endpoint::pair( 64, 64 );
+		let     (mut sink_a, _)    = (self.factory)( Box::new(trans_a), 64 );
+		let     (_, mut stream_b)  = (self.factory)( Box::new(trans_b), 64 );
+		let     sid                = ServiceID::from_seed( &[1, 2, 3] );
+		let     cid                = ConnID::random();
+		let     msg                = "message".as_bytes();
+		let mut wf                 = Wf::default();
 
-		let sid = ServiceID::from_seed( &[1, 2, 3] );
-		let cid = ConnID::random();
-		let msg = "message".as_bytes();
-
-		let mut wf = Wf::default();
 		wf.set_sid(sid);
 		wf.set_cid(cid);
 		wf.write_all(msg).expect( "be able to write serialized message" );
@@ -99,7 +98,14 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 
 		sink_a.send(wf2).await.expect( "send on sink" );
 
-		let received = stream_b.next().await.expect( "receive on stream" ).expect( "no WireErr" );
+
+		let received = stream_b
+
+			.next()
+			.await
+			.expect( "receive on stream" )
+			.expect( "no WireErr" );
+
 
 		assert_eq!( received.len(), wf.len() );
 		assert_eq!( received.sid(), wf.sid() );
@@ -118,17 +124,14 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 	pub async fn send_chunked( &self, exec: impl LocalSpawn )
 	{
 		// let _ = flexi_logger::Logger::with_str( "trace, thespis_remote=trace" ).start();
+		let     (trans_a, trans_b) = Endpoint::pair( 4, 4 );
+		let     (mut sink_a, _)    = (self.factory)( Box::new(trans_a), 64 );
+		let     (_, mut stream_b)  = (self.factory)( Box::new(trans_b), 64 );
+		let     sid                = ServiceID::from_seed( &[1, 2, 3] );
+		let     cid                = ConnID::random();
+		let     msg                = "message".as_bytes();
+		let mut wf                 = Wf::default();
 
-		let (trans_a, trans_b) = Endpoint::pair( 4, 4 );
-
-		let (mut sink_a, _)   = (self.factory)( Box::new(trans_a), 64 );
-		let (_, mut stream_b) = (self.factory)( Box::new(trans_b), 64 );
-
-		let sid = ServiceID::from_seed( &[1, 2, 3] );
-		let cid = ConnID::random();
-		let msg = "message".as_bytes();
-
-		let mut wf = Wf::default();
 		wf.set_sid(sid);
 		wf.set_cid(cid);
 		wf.write_all(msg).expect( "be able to write serialized message" );
@@ -138,18 +141,23 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 		debug!( "send_chunked: spawning sender" );
 
 
-		exec
+		exec.spawn_local( async move
+		{
+			sink_a.send(wf2).await.expect( "send on sink" );
 
-			.spawn_local( async move
-			{
-				sink_a.send(wf2).await.expect( "send on sink" );
-			})
-			.expect( "spawn" );
+		}).expect( "spawn" );
 
 
 		debug!( "send_chunked: waiting for stream" );
 
-		let received = stream_b.next().await.expect( "receive on stream" ).expect( "no WireErr" );
+
+		let received = stream_b
+
+			.next()
+			.await
+			.expect( "receive on stream" )
+			.expect( "no WireErr" );
+
 
 		assert_eq!( received.len(), wf.len() );
 		assert_eq!( received.sid(), wf.sid() );
@@ -167,41 +175,37 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 	pub async fn read_pending( &self )
 	{
 		// let _ = flexi_logger::Logger::with_str( "trace, thespis_remote=trace" ).start();
-
 		for _ in 0..2000
 		{
 			let seed = Dictator::new_seed();
+
 			// let seed = 9493852723399469118;
+			let     (trans_a, trans_b) = Endpoint::pair( 64, 64 );
+			let     trans_b            = Sketchy::new( trans_b, seed );
+			let     (mut sink_a, _)    = (self.factory)( Box::new(trans_a), 64 );
+			let     (_, mut stream_b)  = (self.factory)( Box::new(trans_b), 64 );
+			let     sid                = ServiceID::from_seed( &[1, 2, 3] );
+			let     cid                = ConnID::random();
+			let     msg                = "message".as_bytes();
+			let mut wf                 = Wf::default();
 
-			let (trans_a, trans_b) = Endpoint::pair( 64, 64 );
-			let trans_b            = Sketchy::new( trans_b, seed );
-
-			let (mut sink_a, _)   = (self.factory)( Box::new(trans_a), 64 );
-			let (_, mut stream_b) = (self.factory)( Box::new(trans_b), 64 );
-
-			let sid = ServiceID::from_seed( &[1, 2, 3] );
-			let cid = ConnID::random();
-			let msg = "message".as_bytes();
-
-			let mut wf = Wf::default();
 			wf.set_sid(sid);
 			wf.set_cid(cid);
 			wf.write_all(msg).expect( "be able to write serialized message" );
 
-			let wf2 = wf.clone();
-
+			let wf2              = wf.clone();
 			let (send, received) = join!( sink_a.send(wf2), stream_b.next(), );
-
-			let received = received.expect( "some" ).expect( "no_error" );
+			let received         = received.expect( "some" ).expect( "no_error" );
 
 			assert!( send.is_ok() );
+
 			assert_eq!( received.len(), wf.len() );
 			assert_eq!( received.sid(), wf.sid() );
-			assert_eq!( received.sid(), sid );
+			assert_eq!( received.sid(), sid      );
 			assert_eq!( received.cid(), wf.cid() );
-			assert_eq!( received.cid(), cid );
+			assert_eq!( received.cid(), cid      );
 			assert_eq!( received.msg(), wf.msg() );
-			assert_eq!( received.msg(), msg );
+			assert_eq!( received.msg(), msg      );
 		}
 	}
 }

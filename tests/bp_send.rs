@@ -7,12 +7,12 @@ mod common;
 
 use
 {
-	async_progress         :: Progress                   ,
+	async_progress         :: { Progress               } ,
 	common                 :: { import::*, *           } ,
-	futures::channel::mpsc :: UnboundedSender            ,
-	pretty_assertions      :: assert_eq                  ,
+	futures::channel::mpsc :: { UnboundedSender        } ,
+	pretty_assertions      :: { assert_eq              } ,
 	serde                  :: { Deserialize, Serialize } ,
-	tokio::sync            :: Semaphore                  ,
+	tokio::sync            :: { Semaphore              } ,
 };
 
 
@@ -69,7 +69,6 @@ impl Handler<A> for Slow
 	#[ async_fn ] fn handle( &mut self, _msg: A )
 	{
 		warn!( "handle A" );
-
 		self.p.set_state( Steps::BlockOne ).await;
 
 		Pin::new( &mut self.end ).await;
@@ -83,7 +82,6 @@ impl Handler<B> for Slow
 	#[ async_fn ] fn handle( &mut self, _msg: B )
 	{
 		warn!( "handle B" );
-
 		Pin::new( &mut self.b1 ).await;
 
 		self.p.set_state( Steps::BlockTwo ).await;
@@ -138,19 +136,19 @@ async fn bp_send_does_not_consume_slot()
 		//
 		let slow = Addr::builder( "slow" )
 
-			.spawn( Slow::new( progress.clone(), tx ).await, &AsyncStd )
+			.spawn( Slow::new(progress.clone(), tx).await, &AsyncStd )
 			.expect( "spawn actor mailbox" );
 
 
 		let slow2 = Addr::builder( "slow2" )
 
-			.spawn( Slow::new( progress.clone(), tx2 ).await, &AsyncStd )
+			.spawn( Slow::new(progress.clone(), tx2).await, &AsyncStd )
 			.expect( "spawn actor mailbox" );
 
 
 		let slow3 = Addr::builder( "slow3" )
 
-			.spawn( Slow::new( progress.clone(), tx3 ).await, &AsyncStd )
+			.spawn( Slow::new(progress.clone(), tx3).await, &AsyncStd )
 			.expect( "spawn actor mailbox" );
 
 
@@ -160,7 +158,7 @@ async fn bp_send_does_not_consume_slot()
 
 		// Register our handlers
 		//
-		sm.register_handler::<A>( slow.clone_box()  );
+		sm.register_handler::<A>( slow .clone_box() );
 		sm.register_handler::<B>( slow2.clone_box() );
 		sm.register_handler::<C>( slow3.clone_box() );
 
@@ -169,13 +167,13 @@ async fn bp_send_does_not_consume_slot()
 		//
 		let (mut peer, peer_mb, _peer_addr) = CborWF::create_peer
 		(
-			"server"                              ,
-			server                                ,
-			1024                                  ,
-			1024                                  ,
-			AsyncStd                              ,
-			Some( Arc::new( Semaphore::new(2) ) ) ,
-			None                                  ,
+			"server"                          ,
+			server                            ,
+			1024                              ,
+			1024                              ,
+			AsyncStd                          ,
+			Some(Arc::new(Semaphore::new(2))) ,
+			None                              ,
 
 		).expect( "spawn peer" );
 
@@ -185,6 +183,7 @@ async fn bp_send_does_not_consume_slot()
 		peer.register_services( Arc::new(sm) );
 
 		let handle = AsyncStd.spawn_handle_local( peer_mb.start(peer) ).expect( "start mailbox of Peer" );
+
 		handle.await;
 
 		trace!( "end of peera" );
@@ -268,19 +267,19 @@ async fn bp_send_gets_in_when_backed_up()
 		//
 		let slow = Addr::builder( "slow" )
 
-			.spawn_local( Slow::new( progress.clone(), tx ).await, &AsyncStd )
+			.spawn_local( Slow::new(progress.clone(), tx).await, &AsyncStd )
 			.expect( "spawn actor mailbox" );
 
 
 		let slow2 = Addr::builder( "slow2" )
 
-			.spawn_local( Slow::new( progress.clone(), tx2 ).await, &AsyncStd )
+			.spawn_local( Slow::new(progress.clone(), tx2).await, &AsyncStd )
 			.expect( "spawn actor mailbox" );
 
 
 		let slow3 = Addr::builder( "slow3" )
 
-			.spawn_local( Slow::new( progress.clone(), tx3 ).await, &AsyncStd )
+			.spawn_local( Slow::new(progress.clone(), tx3).await, &AsyncStd )
 			.expect( "spawn actor mailbox" );
 
 
@@ -290,7 +289,7 @@ async fn bp_send_gets_in_when_backed_up()
 
 		// Register our handlers
 		//
-		sm.register_handler::<A>( slow.clone_box()  );
+		sm.register_handler::<A>( slow .clone_box() );
 		sm.register_handler::<B>( slow2.clone_box() );
 		sm.register_handler::<C>( slow3.clone_box() );
 
@@ -299,13 +298,13 @@ async fn bp_send_gets_in_when_backed_up()
 		//
 		let (mut peer, peer_mb, _peer_addr) = CborWF::create_peer
 		(
-			"server"                              ,
-			server                                ,
-			1024                                  ,
-			1024                                  ,
-			AsyncStd                              ,
-			Some( Arc::new( Semaphore::new(2) ) ) ,
-			None                                  ,
+			"server"                          ,
+			server                            ,
+			1024                              ,
+			1024                              ,
+			AsyncStd                          ,
+			Some(Arc::new(Semaphore::new(2))) ,
+			None                              ,
 
 		).expect( "spawn peer" );
 
@@ -315,6 +314,7 @@ async fn bp_send_gets_in_when_backed_up()
 		peer.register_services( Arc::new(sm) );
 
 		let handle = AsyncStd.spawn_handle_local( peer_mb.start(peer) ).expect( "start mailbox of Peer" );
+
 		handle.await;
 
 		trace!( "end of peera" );

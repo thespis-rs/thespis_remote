@@ -24,6 +24,7 @@ impl UniqueID
 	pub(crate) fn random() -> Self
 	{
 		let mut rng = rand::thread_rng();
+
 		Self { id: rng.gen::<u64>() }
 	}
 
@@ -120,6 +121,7 @@ impl fmt::Debug for UniqueID
 		// The 0x prefix is counted, hence 18 instead of 16.
 		//
 		write!( f, "{:#018x}", self )?;
+
 		Ok(())
 	}
 }
@@ -184,6 +186,6 @@ mod tests
 	{
 		let sid = UniqueID { id: 0x0f0e0d0c0b0a0908 };
 
-		assert_eq!( "0x0f0e0d0c0b0a0908", &format!( "{:?}", sid ) );
+		assert_eq!( "0x0f0e0d0c0b0a0908", &format!("{:?}", sid) );
 	}
 }

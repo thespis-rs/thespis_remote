@@ -3,16 +3,16 @@
 //!
 use
 {
-	async_executors :: AsyncStd               ,
-	async_nursery   :: *                      ,
+	async_executors :: { AsyncStd           } ,
+	async_nursery   :: { *                  } ,
 	futures         :: { FutureExt, SinkExt } ,
-	futures_ringbuf :: *                      ,
-	serde           :: *                      ,
-	std::sync       :: Arc                    ,
-	thespis         :: *                      ,
-	thespis_impl    :: *                      ,
-	thespis_remote  :: *                      ,
-	tracing         :: *                      ,
+	futures_ringbuf :: { *                  } ,
+	serde           :: { *                  } ,
+	std::sync       :: { Arc                } ,
+	thespis         :: { *                  } ,
+	thespis_impl    :: { *                  } ,
+	thespis_remote  :: { *                  } ,
+	tracing         :: { *                  } ,
 };
 
 
@@ -52,7 +52,7 @@ impl ThespisRemoteRing
 		//
 		let (tx, mut next_rx) = Endpoint::pair( 64, 64 );
 
-		nodes.push( ThespisRemoteNode::start( tx, last_rx, 1, n, nursery.clone() ) );
+		nodes.push( ThespisRemoteNode::start(tx, last_rx, 1, n, nursery.clone()) );
 
 
 		// All but first and last.
@@ -62,7 +62,7 @@ impl ThespisRemoteRing
 		{
 			let (tx, rx) = Endpoint::pair( 64, 64 );
 
-			nodes.push( ThespisRemoteNode::start( tx, next_rx, id, n, nursery.clone() ) );
+			nodes.push( ThespisRemoteNode::start(tx, next_rx, id, n, nursery.clone()) );
 
 			next_rx = rx;
 		}
@@ -70,7 +70,7 @@ impl ThespisRemoteRing
 
 		// The last node
 		//
-		nodes.push( ThespisRemoteNode::start( last_tx, next_rx, n, n, nursery ) );
+		nodes.push( ThespisRemoteNode::start(last_tx, next_rx, n, n, nursery) );
 
 		Self { nodes, output: Some( output ) }
 	}
@@ -91,6 +91,7 @@ impl ThespisRemoteRing
 
 
 		self.nodes.clear();
+
 		self.output.take().unwrap().await;
 
 		debug!( "ThespisRemoteRing: end" );
@@ -123,20 +124,12 @@ impl ThespisRemoteNode
 	{
 		// Create RemoteAddr to the next node.
 		//
-		let (peer_out, peer_out_mb, peer_out_addr) = CborWF::create_peer
-		(
-			format!( "Peer out for node {}", id ) ,
-			tx                                    ,
-			64                                    ,
-			64                                    ,
-			AsyncStd                              ,
-			None                                  ,
-			None                                  ,
+		let (peer_out, peer_out_mb, peer_out_addr) =
 
-		).unwrap();
+			CborWF::create_peer( format!("Peer out for node {}", id), tx, 64, 64, AsyncStd, None, None ).unwrap();
 
 
-		nursery.nurse( peer_out_mb.start( peer_out ).map( |_| () ) ).unwrap();
+		nursery.nurse( peer_out_mb.start(peer_out).map(|_| ()) ).unwrap();
 
 		let remote_addr = remote_ring::RemoteAddr::new( peer_out_addr.clone() );
 
@@ -151,22 +144,14 @@ impl ThespisRemoteNode
 			handled : 0                     ,
 		};
 
-		let self_addr = Addr::builder( format!( "Node {}", id ) ).spawn( node, &nursery ).unwrap();
+		let self_addr = Addr::builder( format!("Node {}", id) ).spawn( node, &nursery ).unwrap();
 
 
 		// Set up services for incoming messages.
 		//
-		let (mut peer_in, peer_in_mb, _peer_in_addr) = CborWF::create_peer
-		(
-			format!( "Peer in for node {}", id ) ,
-			rx                                   ,
-			64                                   ,
-			64                                   ,
-			AsyncStd                             ,
-			None                                 ,
-			None                                 ,
+		let (mut peer_in, peer_in_mb, _peer_in_addr) =
 
-		).unwrap();
+			CborWF::create_peer( format!("Peer in for node {}", id), rx, 64, 64, AsyncStd, None, None ).unwrap();
 
 
 		// Register ourself as handler.
@@ -177,7 +162,7 @@ impl ThespisRemoteNode
 
 		peer_in.register_services( Arc::new(sm) );
 
-		nursery.nurse( peer_in_mb.start( peer_in ).map( |_| () ) ).unwrap();
+		nursery.nurse( peer_in_mb.start(peer_in).map(|_| ()) ).unwrap();
 
 		// Return our address.
 		//
@@ -206,13 +191,22 @@ impl Message for Start
 }
 
 
+
 impl Handler<Start> for ThespisRemoteNode
 {
 	#[ async_fn ] fn handle( &mut self, _msg: Start )
 	{
 		debug!( "ThespisRemoteNode {}: start", self.id );
 
-		self.tx.as_mut().take().unwrap().send( Counter( self.id, 1 ) ).await.unwrap();
+		self
+
+			.tx
+			.as_mut()
+			.take()
+			.unwrap()
+			.send( Counter(self.id, 1) )
+			.await
+			.unwrap();
 	}
 }
 
@@ -249,8 +243,10 @@ impl Handler<Counter> for ThespisRemoteNode
 
 		if self.handled == self.n
 		{
-			self.tx   = None;
+			self.tx = None;
+
 			let close = peer::CloseConnection { remote: false, reason: "normal shutdown".to_string() };
+
 			self.peer_out.take().unwrap().call( close ).await.unwrap();
 
 			debug!( "ThespisRemoteNode {}: connection closed", self.id );

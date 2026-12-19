@@ -28,7 +28,7 @@ impl App
 
 		let users = Addr::builder( "user_list" )
 
-			.spawn_local( UserList::new( "users", chat_window.clone() ), &Bindgen )
+			.spawn_local( UserList::new("users", chat_window.clone()), &Bindgen )
 			.expect_throw( "spawn userlist" );
 
 
@@ -46,30 +46,26 @@ impl App
 	{
 		let conn_form = Addr::builder( "conn_form" )
 
-			.spawn_local( ConnectForm::new( self.addr.clone() ), &Bindgen )
+			.spawn_local( ConnectForm::new(self.addr.clone()), &Bindgen )
 			.expect_throw( "spawn conn_form" );
 
 
 		let chat_form = Addr::builder( "chat_form" )
 
-			.spawn_local( ChatForm::new( self.addr.clone(), self.chat_window.clone() ), &Bindgen )
+			.spawn_local( ChatForm::new(self.addr.clone(), self.chat_window.clone()), &Bindgen )
 			.expect_throw( "spawn chat_form" );
 
 
-		let conn_form2 = conn_form.clone();
-		let chat_form2 = chat_form.clone();
-		let chat_form3 = chat_form.clone();
-
-		let chat_input_elem = get_id( "chat_input"   ) ;
-		let conn_form_elem  = get_id( "connect_form" ) ;
-		let chat_form_elem  = get_id( "chat_form"    ) ;
-
-		let conn_submit_evts = EHandler::new( &conn_form_elem, "submit", false ) ;
-		let conn_reset_evts  = EHandler::new( &conn_form_elem, "reset" , false ) ;
-
-		let chat_submit_evts = EHandler::new( &chat_form_elem, "submit", false ) ;
-		let chat_reset_evts  = EHandler::new( &chat_form_elem, "reset" , false ) ;
-
+		let conn_form2       = conn_form.clone()        ;
+		let chat_form2       = chat_form.clone()        ;
+		let chat_form3       = chat_form.clone()        ;
+		let chat_input_elem  = get_id( "chat_input"   ) ;
+		let conn_form_elem   = get_id( "connect_form" ) ;
+		let chat_form_elem   = get_id( "chat_form"    ) ;
+		let conn_submit_evts = EHandler::new( &conn_form_elem , "submit"  , false );
+		let conn_reset_evts  = EHandler::new( &conn_form_elem , "reset"   , false );
+		let chat_submit_evts = EHandler::new( &chat_form_elem , "submit"  , false );
+		let chat_reset_evts  = EHandler::new( &chat_form_elem , "reset"   , false );
 		let enter_evts       = EHandler::new( &chat_input_elem, "keypress", false );
 
 
@@ -136,17 +132,21 @@ impl App
 				}
 
 
-				Some( Ok( ChatSubmitEvt { e } ) )
+				Some(Ok( ChatSubmitEvt { e } ))
 			}
 
 
-			enter_evts.filter_map( predicate ).forward( chat_form3 ).await.expect_throw( "forward csubmit" );
+			enter_evts
+
+				.filter_map( predicate  )
+				.forward   ( chat_form3 )
+				.await
+				.expect_throw( "forward csubmit" );
 		};
 
 
 		spawn_local( conn_submit_task );
 		spawn_local( conn_reset_task  );
-
 		spawn_local( chat_enter_task  );
 		spawn_local( chat_submit_task );
 		spawn_local( chat_reset_task  );
@@ -200,11 +200,8 @@ impl Handler<Connected> for App
 		});
 
 		warn!( "{:?}", &inserts );
-
-		self.users.send_all( &mut futures::stream::iter( inserts ) ).await.expect_throw( "new users" );
-
+		self.users.send_all( &mut futures::stream::iter(inserts) ).await.expect_throw( "new users" );
 		self.users.send( Render {} ).await.expect_throw( "render userlist" );
-
 		self.chat_window.call( msg.welcome.clone() ).await.expect_throw( "call" );
 
 		self.connection = Some(msg);
@@ -253,9 +250,7 @@ impl Handler<ServerMsg> for App
 			ServerMsg::UserLeft { time, sid } =>
 			{
 				debug!( "ServerMsg::UserLeft" );
-
 				self.users.call( Remove { sid } ).await.expect_throw( "remove user from user list" );
-
 				self.chat_window.send( UserLeft { time: time as f64, sid } ).await.expect_throw( "announce new user" );
 			}
 
@@ -265,11 +260,10 @@ impl Handler<ServerMsg> for App
 			ServerMsg::NickChanged { sid, time, nick } =>
 			{
 				debug!( "ServerMsg::NickChanged" );
+				let mut user     = self.users.call( GetUser { sid } ).await.expect_throw( "get user info" );
+				let     (old, _) = user.call( UserInfo {} ).await.expect_throw( "get user info" );
 
-				let mut user = self.users.call( GetUser { sid } ).await.expect_throw( "get user info" );
-
-				let (old, _) = user.call( UserInfo {} ).await.expect_throw( "get user info" );
-				user.call( ChangeNick( nick.clone() ) ).await.expect_throw( "change nick" );
+				user.call( ChangeNick(nick.clone()) ).await.expect_throw( "change nick" );
 
 				self
 
@@ -289,7 +283,6 @@ impl Handler<ServerMsg> for App
 			ServerMsg::ChatMsg { time, sid, txt } =>
 			{
 				debug!( "ServerMsg::ChatMsg" );
-
 				self.chat_window.send( ChatMsg { time: time as f64, sid, txt } ).await.expect_throw( "announce nick" );
 			}
 		}
@@ -372,11 +365,16 @@ impl Handler<Disconnect> for App
 		//
 		let cform: HtmlElement = get_id( "connect_form" ).unchecked_into();
 
-		cform.style().set_property( "display", "flex" ).expect_throw( "set cform display none" );
 
-		self.users.send( Clear {}  ).await.expect_throw( "clear  userlist" );
+		cform
+
+			.style()
+			.set_property( "display", "flex" )
+			.expect_throw( "set cform display none" );
+
+
+		self.users.send( Clear {} ).await.expect_throw( "clear  userlist" );
 		self.users.send( Render {} ).await.expect_throw( "render userlist" );
-
 		self.chat_window.send( Disconnect {} ).await.expect_throw( "clear  userlist" );
 	})}
 

@@ -8,7 +8,7 @@ mod common;
 use
 {
 	common        :: { import::{ *, assert_eq }, *                             } ,
-	futures_timer :: Delay                                                       ,
+	futures_timer :: { Delay                                                   } ,
 	std           :: { sync::atomic::{ AtomicUsize, Ordering }, time::Duration } ,
 };
 
@@ -49,7 +49,6 @@ service_map!
 async fn timeout()
 {
 	// flexi_logger::Logger::with_str( "trace" ).start().unwrap();
-
 	let (server, client) = Endpoint::pair( 64, 64 );
 
 
@@ -57,7 +56,11 @@ async fn timeout()
 	{
 		// Create mailbox for our handler
 		//
-		let addr_handler = Addr::builder( "handler" ).spawn( Slow, &AsyncStd ).expect( "spawn actor mailbox" );
+		let addr_handler = Addr::builder( "handler" )
+
+			.spawn( Slow, &AsyncStd )
+			.expect( "spawn actor mailbox" );
+
 
 		// Create a service map
 		//
@@ -94,16 +97,15 @@ async fn timeout()
 		peer.set_timeout( Duration::from_millis(10) );
 
 		debug!( "start mailbox for [{}] in peerb", name );
-
-		AsyncStd.spawn( peer_mb.start( peer ).map( |_| () ) ).expect( "Start mailbox of Peer" );
+		AsyncStd.spawn( peer_mb.start(peer).map(|_| ()) ).expect( "Start mailbox of Peer" );
 
 		// Call the service and receive the response
 		//
 		let mut remote_addr = timeouts::RemoteAddr::new( peera.clone() );
+		let     resp        = remote_addr.call( Add(1) ).await;
 
-		let resp = remote_addr.call( Add(1) ).await;
+		assert!( matches!(resp, Err(PeerErr::Timeout { .. })) );
 
-		assert!( matches!( resp, Err( PeerErr::Timeout { .. } ) ) );
 		assert_eq!( COUNTER.load(Ordering::SeqCst), 0 );
 
 		peera

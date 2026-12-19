@@ -55,15 +55,8 @@ impl<Wf: WireFormat> Handler<CloseConnection> for Peer<Wf>
 
 		// Since we don't close it, it shouldn't be closed.
 		//
-		if msg.remote
-		{
-			self.pharos.send( PeerEvent::ClosedByRemote ).await.expect( "pharos not closed" )
-		}
-
-		else
-		{
-			self.pharos.send( PeerEvent::Closed ).await.expect( "pharos not closed" )
-		}
+		if msg.remote { self.pharos.send( PeerEvent::ClosedByRemote ).await.expect( "pharos not closed" ) }
+		else          { self.pharos.send( PeerEvent::Closed         ).await.expect( "pharos not closed" ) }
 
 
 		// Try to close the connection properly

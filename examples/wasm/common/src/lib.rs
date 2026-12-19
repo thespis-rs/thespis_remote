@@ -2,15 +2,14 @@ pub mod import
 {
 	pub use
 	{
-		bytes          :: { Bytes, BytesMut        } ,
-		futures_codec  :: Framed                     ,
-		serde          :: { Deserialize, Serialize } ,
-		thespis        :: *                          ,
-		thespis_remote :: { *, peer, service_map   } ,
-
-		std :: { convert::TryFrom, error::Error as ErrorTrait, fmt, future::Future, net::SocketAddr, pin::Pin } ,
-
-		futures :: { channel::mpsc, future::FutureExt, stream::{ SplitSink, SplitStream, StreamExt } } ,
+		bytes          :: { Bytes, BytesMut                                                                 } ,
+		futures        :: { channel::mpsc, future::FutureExt, stream::{ SplitSink, SplitStream, StreamExt } } ,
+		futures_codec  :: { Framed                                                                          } ,
+		serde          :: { Deserialize, Serialize                                                          } ,
+		std            :: { convert::TryFrom, error::Error as ErrorTrait                                    } ,
+		std            :: { fmt, future::Future, net::SocketAddr, pin::Pin                                  } ,
+		thespis        :: { *                                                                               } ,
+		thespis_remote :: { *, peer, service_map                                                            } ,
 	};
 }
 

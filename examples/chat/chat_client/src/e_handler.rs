@@ -17,7 +17,6 @@ impl EHandler
 	pub fn new( target: &EventTarget, event: &'static str, passive: bool ) -> Self
 	{
 		// debug!( "set event handler" );
-
 		let (sender, receiver) = unbounded();
 
 		let options = match passive

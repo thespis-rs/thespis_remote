@@ -257,9 +257,8 @@ impl PeerErr
 						)
 					}
 
-					WireErr::Deserialize { .. } => format!( "Could not deserialize your message.{}", &ctx ),
-
-					WireErr::Io { .. } => format!( "An error happened on the underlying transport.{}", &ctx )
+					WireErr::Deserialize { .. } => format!( "Could not deserialize your message.{}"           , &ctx ) ,
+					WireErr::Io          { .. } => format!( "An error happened on the underlying transport.{}", &ctx ) ,
 				}
 			}
 

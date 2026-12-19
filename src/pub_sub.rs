@@ -41,10 +41,10 @@ impl<Wf: WireFormat> PubSub<Wf>
 	{
 		Self
 		{
-			services                                              ,
-			subscribers: Arc::new( Mutex::new( HashMap::new() ) ) ,
-			rt_sub     : None                                     ,
-			rt_unsub   : None                                     ,
+			services                                            ,
+			subscribers: Arc::new( Mutex::new(HashMap::new()) ) ,
+			rt_sub     : None                                   ,
+			rt_unsub   : None                                   ,
 		}
 	}
 
@@ -105,8 +105,8 @@ impl<Wf: WireFormat> PubSub<Wf>
 		self.rt_sub = Some
 		(
 			exec
-				.spawn_handle( task )
-				.map_err( |_| PeerErr::Spawn { ctx: PeerErrCtx::default().context( "PubSub".to_string() ) } )?
+				.spawn_handle(task)
+				.map_err(|_| PeerErr::Spawn { ctx: PeerErrCtx::default().context( "PubSub".to_string() ) })?
 		);
 
 		Ok(tx)
@@ -145,8 +145,8 @@ impl<Wf: WireFormat> PubSub<Wf>
 		self.rt_unsub = Some
 		(
 			exec
-				.spawn_handle( task )
-				.map_err( |_| PeerErr::Spawn { ctx: PeerErrCtx::default().context( "PubSub".to_string() ) } )?
+				.spawn_handle(task)
+				.map_err(|_| PeerErr::Spawn { ctx: PeerErrCtx::default().context( "PubSub".to_string() ) })?
 		);
 
 		Ok(tx)
@@ -164,7 +164,6 @@ impl<Wf: WireFormat> ServiceMap<Wf> for PubSub<Wf>
 		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>
 	{
 		trace!( "PubSub: Incoming Send for relayed subscribers." );
-
 		let peer_id = ctx.peer_id;
 
 
@@ -180,7 +179,7 @@ impl<Wf: WireFormat> ServiceMap<Wf> for PubSub<Wf>
 				.map( |sub|
 				{
 					let mut sub = sub.clone_box();
-					let msg     = msg.clone();
+					let     msg = msg.clone();
 
 					async move
 					{

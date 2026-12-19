@@ -42,20 +42,25 @@ impl User
 	pub fn render( &mut self )
 	{
 		self.p.set_inner_text( &self.nick );
-
 		self.p.style().set_property( "color", &self.color.to_css() ).expect_throw( "set color" );
-		self.p.set_id( &format!( "user_{}", &self.sid ) );
+		self.p.set_id( &format!("user_{}", &self.sid) );
 
 
 		if self.is_self
 		{
-			self.p.style().set_property( "font-weight", "bold" ).expect_throw( "set color" );
+			self
+
+				.p
+				.style()
+				.set_property( "font-weight", "bold" )
+				.expect_throw( "set color" );
 		}
 
 
 		if !self.indom
 		{
 			self.parent.append_child( &self.p ).expect_throw( "append user to div" );
+
 			self.indom = true;
 		}
 	}
@@ -105,6 +110,7 @@ impl Handler<ChangeNick> for User
 	#[ async_fn ] fn handle( &mut self, new_nick: ChangeNick )
 	{
 		self.nick = new_nick.0;
+
 		self.p.set_inner_text( &self.nick );
 	}
 }

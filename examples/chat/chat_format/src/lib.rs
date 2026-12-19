@@ -2,19 +2,18 @@ pub mod import
 {
 	pub use
 	{
-		bytes          :: { Bytes, BytesMut        } ,
-		serde          :: { Deserialize, Serialize } ,
-		thespis        :: *                          ,
-		thespis_remote :: *                          ,
-
-		std :: { convert::TryFrom, error::Error as ErrorTrait, fmt     } ,
-		std :: { future::Future, net::SocketAddr, ops::Deref, pin::Pin } ,
+		bytes          :: { Bytes, BytesMut                                       } ,
+		serde          :: { Deserialize, Serialize                                } ,
+		std            :: { convert::TryFrom, error::Error as ErrorTrait, fmt     } ,
+		std            :: { future::Future, net::SocketAddr, ops::Deref, pin::Pin } ,
+		thespis        :: { *                                                     } ,
+		thespis_remote :: { *                                                     } ,
 
 		futures::
 		{
-			channel :: mpsc                                                                        ,
+			channel :: { mpsc                                                                    } ,
 			compat  :: { Compat01As03Sink, Future01CompatExt, Sink01CompatExt, Stream01CompatExt } ,
-			future  :: FutureExt                                                                   ,
+			future  :: { FutureExt                                                               } ,
 			stream  :: { SplitSink, SplitStream, StreamExt                                       } ,
 		},
 	};

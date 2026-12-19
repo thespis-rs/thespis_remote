@@ -30,9 +30,7 @@ impl<Wf: WireFormat + Send + 'static> Handler< IncomingSend<Wf> > for Peer<Wf>
 	#[ async_fn ] fn handle( &mut self, msg: IncomingSend<Wf> ) -> <IncomingSend<Wf> as Message>::Return
 	{
 		let identity = self.identify();
-
 		trace!( "{}: Incoming Send, sid: {}", &identity, &msg.sid );
-
 		let ctx = self.ctx( msg.sid, None, "Peer: Handle incoming send" );
 
 
@@ -47,7 +45,6 @@ impl<Wf: WireFormat + Send + 'static> Handler< IncomingSend<Wf> > for Peer<Wf>
 				let err = PeerErr::UnknownService { ctx };
 
 				self.handle( RequestError::from(err) ).await;
-
 				return;
 			}
 		};
@@ -67,7 +64,7 @@ impl<Wf: WireFormat + Send + 'static> Handler< IncomingSend<Wf> > for Peer<Wf>
 				{
 					PeerErr::NoHandler   { .. } => PeerErr::NoHandler   { ctx } ,
 					PeerErr::Deserialize { .. } => PeerErr::Deserialize { ctx } ,
-					_ => unreachable!()
+					_ => unreachable!()                                         ,
 				};
 
 				// If we are no longer around, just log the error.
@@ -80,7 +77,6 @@ impl<Wf: WireFormat + Send + 'static> Handler< IncomingSend<Wf> > for Peer<Wf>
 		if self.nursery.nurse(fut).is_err()
 		{
 			let ctx = self.ctx( msg.sid, None, "sm.send_service" );
-
 			let err = PeerErr::Spawn { ctx };
 
 			// If we are no longer around, just log the error.

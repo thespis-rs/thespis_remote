@@ -42,6 +42,7 @@ impl Drop for UserList
 		// remove self from Dom
 		//
 		self.div.remove();
+
 		//
 		// Delete children
 		//
@@ -70,13 +71,11 @@ impl Handler<Insert> for UserList
 	fn handle( &mut self, msg: Insert ) -> Return< Addr<User> > { Box::pin( async move
 	{
 		let _render = false;
-
-		let users = &mut self.users;
+		let users   = &mut self.users;
 
 		if let Some( user ) = users.get_mut( &msg.sid )
 		{
-			user.send( ChangeNick( msg.nick.clone() ) ).await.expect_throw( "send" );
-
+			user.send( ChangeNick(msg.nick.clone()) ).await.expect_throw( "send" );
 			return user.clone();
 		}
 

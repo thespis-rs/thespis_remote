@@ -3,19 +3,18 @@
 //
 use
 {
-	thespis_remote_wasm_example_common :: * ,
-
-	async_executors       :: AsyncStd                          ,
+	async_executors       :: { AsyncStd                      } ,
 	async_std::net        :: { TcpListener, TcpStream        } ,
 	async_tungstenite     :: { accept_async, WebSocketStream } ,
 	futures               :: { task::SpawnExt, StreamExt     } ,
-	log                   :: *                                 ,
+	log                   :: { *                             } ,
 	pharos                :: { Filter, Observable            } ,
 	std                   :: { net::SocketAddr, sync::Arc    } ,
-	thespis               :: *                                 ,
-	thespis_impl          :: Addr                              ,
-	thespis_remote::peer  :: Peer                              ,
-	ws_stream_tungstenite :: *                                 ,
+	thespis               :: { *                             } ,
+	thespis_impl          :: { Addr                          } ,
+	thespis_remote::peer  :: { Peer                          } ,
+	thespis_remote_wasm_example_common :: * ,
+	ws_stream_tungstenite :: { *                             } ,
 };
 
 
@@ -24,20 +23,22 @@ use
 //
 async fn main()
 {
-	flexi_logger::Logger::with_str( "info, thespis_remote_wasm_example_server=trace" ).start().unwrap();
+	flexi_logger::Logger::with_str( "info, thespis_remote_wasm_example_server=trace" )
 
-	let socket          = TcpListener::bind( "127.0.0.1:3012" ).await.expect( "bind to port" );
+		.start()
+		.unwrap();
+
+
+	let     socket      = TcpListener::bind( "127.0.0.1:3012" ).await.expect( "bind to port" );
 	let mut connections = socket.incoming();
 
 	while let Some(tcp) = connections.next().await.transpose().expect( "tcp connection" )
 	{
 		let peer_addr = tcp.local_addr().expect( "peer_addr" );
-
 		debug!( "incoming WS connection from {}", peer_addr );
-
 		let s = accept_async(tcp).await.expect( "Error during the websocket handshake occurred" );
 
-		async_std::task::spawn( handle_conn( s, peer_addr ) );
+		async_std::task::spawn( handle_conn(s, peer_addr) );
 	}
 }
 
@@ -49,14 +50,13 @@ async fn main()
 async fn handle_conn( socket: WebSocketStream<TcpStream>, peer_addr: SocketAddr )
 {
 	info!( "Handle WS connection from: {:?}", &peer_addr );
-
 	let mut ws_stream = WsStream::new( socket );
-	let closed        = Filter::Pointer( |e| matches!( e, WsEvent::Closed ) );
+	let     closed    = Filter::Pointer( |e| matches!( e, WsEvent::Closed ) );
 	let mut events    = ws_stream.observe( closed.into() ).expect( "observe ws_stream" );
 
 	// Create mailbox for peer
 	//
-	let (cc_addr, peer_mb) = Addr::builder().name( format!( "{:?}", peer_addr ).into() ).build();
+	let (cc_addr, peer_mb) = Addr::builder().name( format!("{:?}", peer_addr).into() ).build();
 
 	// create peer with stream/sink
 	//
@@ -65,8 +65,7 @@ async fn handle_conn( socket: WebSocketStream<TcpStream>, peer_addr: SocketAddr 
 	// Create mailbox for user
 	//
 	let (actor, mb_actor) = Addr::builder().name( "my actor".into() ).build();
-
-	let my_act = MyActor { count: 5 };
+	let my_act            = MyActor { count: 5 };
 
 	// Create a service map.
 	// A service map is a helper object created by a beefy macro included with thespis_remote_impl. It is responsible
@@ -83,7 +82,7 @@ async fn handle_conn( socket: WebSocketStream<TcpStream>, peer_addr: SocketAddr 
 	//
 	peer.register_services( Arc::new(sm) );
 
-	AsyncStd.spawn( peer_mb.start_fut(peer)    ).expect( "Failed to start mailbox of Peer"    );
+	AsyncStd.spawn( peer_mb .start_fut(peer  ) ).expect( "Failed to start mailbox of Peer"    );
 	AsyncStd.spawn( mb_actor.start_fut(my_act) ).expect( "Failed to start mailbox of MyActor" );
 
 	events.next().await;

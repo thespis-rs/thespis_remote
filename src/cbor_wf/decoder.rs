@@ -1,10 +1,10 @@
 use
 {
 	byteorder   :: { LittleEndian, ReadBytesExt } ,
-	crate       :: CborWF                         ,
-	futures::io :: AsyncReadExt                   ,
-	std::future :: Future                         ,
-	super       :: *                              ,
+	crate       :: { CborWF                     } ,
+	futures::io :: { AsyncReadExt               } ,
+	std::future :: { Future                     } ,
+	super       :: { *                          } ,
 };
 
 
@@ -56,8 +56,8 @@ impl<T: fmt::Debug> fmt::Debug for Decoder<T>
 		fmt.debug_struct( "thes_wf::decoder" )
 
 			.field( "byte_stream", &self.byte_stream )
-			.field( "get_len", &self.get_len.as_ref().map( |_| "future getting the length field" ) )
-			.field( "get_msg", &self.get_len.as_ref().map( |_| "future getting the message" ) )
+			.field( "get_len", &self.get_len.as_ref().map(|_| "future getting the length field") )
+			.field( "get_msg", &self.get_len.as_ref().map(|_| "future getting the message") )
 			.field( "closed"  , &self.closed   )
 			.field( "max_size", &self.max_size )
 			.finish()
@@ -111,16 +111,16 @@ impl<T> Stream for Decoder<T> where T: AsyncRead + Unpin + Send + 'static
 						match e.kind()
 						{
 							io::ErrorKind::UnexpectedEof => return Poll::Ready( None ) ,
-							_ => return Some( Err( WireErr::from(e) ) ).into()         ,
+							_ => return Some(Err( WireErr::from(e) )).into()           ,
 						}
 					}
 
 					Poll::Ready( ( transport, Ok(all) ) ) =>
 					{
 						self.byte_stream = Some( transport );
-						let thes_wf      = CborWF::try_from(all)?;
 
-						return Poll::Ready( Some( Ok(thes_wf) ) );
+						let thes_wf = CborWF::try_from(all)?;
+						return Poll::Ready( Some(Ok(thes_wf)) );
 					}
 				}
 			}
@@ -146,13 +146,20 @@ impl<T> Stream for Decoder<T> where T: AsyncRead + Unpin + Send + 'static
 						match e.kind()
 						{
 							io::ErrorKind::UnexpectedEof => return Poll::Ready( None ) ,
-							_ => return Some( Err( WireErr::from(e) ) ).into()         ,
+							_ => return Some(Err( WireErr::from(e) )).into()           ,
 						}
 					}
 
 					Poll::Ready( ( mut transport, Ok(buf) ) ) =>
 					{
-						let len: usize = buf[0..LEN_LEN].as_ref().read_u64::<LittleEndian>().unwrap().try_into().unwrap();
+						let len: usize = buf[0..LEN_LEN]
+
+							.as_ref()
+							.read_u64::<LittleEndian>()
+							.unwrap()
+							.try_into()
+							.unwrap();
+
 
 						debug_assert!( len >= LEN_HEADER );
 
@@ -166,7 +173,7 @@ impl<T> Stream for Decoder<T> where T: AsyncRead + Unpin + Send + 'static
 								context : "CborWF Decoder".to_string() ,
 							};
 
-							return Poll::Ready( Some( Err(err) ) );
+							return Poll::Ready( Some(Err(err)) );
 						}
 
 
@@ -200,7 +207,7 @@ impl<T> Stream for Decoder<T> where T: AsyncRead + Unpin + Send + 'static
 				self.get_len = Some( async move
 				{
 					let mut buf = [0u8; LEN_LEN];
-					let res     = transport.read_exact( &mut buf ).await.map( |_| buf );
+					let     res = transport.read_exact( &mut buf ).await.map( |_| buf );
 
 					(transport, res)
 

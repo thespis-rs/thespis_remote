@@ -70,13 +70,12 @@ impl<Wf: WireFormat + Send + 'static> Handler< Call<Wf> > for Peer<Wf>
 		if self.closed
 		{
 			let ctx = self.ctx( None, None, "Handler<Call> for Peer" );
-
 			return Err( PeerErr::ConnectionClosed { ctx } );
 		};
 
 
-		let mut cid = ConnID::from( self.conn_id_counter.fetch_add( 1, Relaxed ) );
-		let sid     = call.wf.sid();
+		let mut cid = ConnID::from( self.conn_id_counter.fetch_add(1, Relaxed) );
+		let     sid = call.wf.sid();
 
 
 		// We wrapped round.
@@ -84,7 +83,7 @@ impl<Wf: WireFormat + Send + 'static> Handler< Call<Wf> > for Peer<Wf>
 		//
 		if cid.is_null()
 		{
-			cid = ConnID::from( self.conn_id_counter.fetch_add( 1, Relaxed ) );
+			cid = ConnID::from( self.conn_id_counter.fetch_add(1, Relaxed) );
 		}
 
 

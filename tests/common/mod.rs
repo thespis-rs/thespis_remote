@@ -8,31 +8,29 @@ pub mod import
 {
 	pub use
 	{
-		async_executors :: *                                     ,
-		async_progress  :: Progress                              ,
-		futures_ringbuf :: Endpoint                              ,
-		pharos          :: { Events, Observable, ObserveConfig } ,
-		thespis         :: *                                     ,
-		thespis_impl    :: *                                     ,
-		thespis_remote  :: *                                     ,
-		tracing         :: *                                     ,
-
-		std :: { convert::TryFrom, future::Future, io::Write, net::SocketAddr, pin::Pin      } ,
-		std :: { sync::Arc, sync::atomic::{ AtomicUsize, Ordering::Relaxed }, time::Duration } ,
+		async_executors   :: { *                                                                           } ,
+		async_progress    :: { Progress                                                                    } ,
+		futures_ringbuf   :: { Endpoint                                                                    } ,
+		pharos            :: { Events, Observable, ObserveConfig                                           } ,
+		pretty_assertions :: { assert_eq, assert_ne                                                        } ,
+		std               :: { convert::TryFrom, future::Future, io::Write, net::SocketAddr, pin::Pin      } ,
+		std               :: { sync::Arc, sync::atomic::{ AtomicUsize, Ordering::Relaxed }, time::Duration } ,
+		thespis           :: { *                                                                           } ,
+		thespis_impl      :: { *                                                                           } ,
+		thespis_remote    :: { *                                                                           } ,
+		tokio::sync       :: { mpsc                                                                        } ,
+		tracing           :: { *                                                                           } ,
 
 		futures::
 		{
-			channel::mpsc :: UnboundedSender                                                             ,
+			channel::mpsc :: { UnboundedSender                                                         } ,
 			compat        :: { Compat01As03Sink, Future01CompatExt, Sink01CompatExt, Stream01CompatExt } ,
 			executor      :: { block_on, LocalPool, ThreadPool                                         } ,
 			future        :: { join, join3, FutureExt, RemoteHandle                                    } ,
-			io            :: AsyncWriteExt                                                               ,
+			io            :: { AsyncWriteExt                                                           } ,
 			stream        :: { SplitSink, SplitStream, StreamExt                                       } ,
 			task          :: { LocalSpawnExt, Spawn, SpawnExt                                          } ,
 		},
-
-		pretty_assertions :: { assert_eq, assert_ne } ,
-		tokio::sync       :: mpsc                     ,
 	};
 }
 
@@ -46,7 +44,11 @@ pub fn add_show_sum() -> remotes::Services
 {
 	// Create mailbox for our handler
 	//
-	let addr_handler = Addr::builder( "handler" ).spawn( Sum(0), &AsyncStd ).expect( "spawn actor mailbox" );
+	let addr_handler = Addr::builder( "handler" )
+
+		.spawn( Sum(0), &AsyncStd )
+		.expect( "spawn actor mailbox" );
+
 
 	// Create a service map
 	//
@@ -56,7 +58,6 @@ pub fn add_show_sum() -> remotes::Services
 	//
 	sm.register_handler::< Add  >( addr_handler.clone_box() );
 	sm.register_handler::< Show >( addr_handler.clone_box() );
-
 	sm
 }
 
@@ -78,7 +79,7 @@ pub async fn peer_listen
 
 	let (mut peer, peer_mb, peer_addr) =
 
-		CborWF::create_peer( name, socket, 1024, 1024, Arc::new( exec.clone() ), None, delay ).expect( "spawn peer" );
+		CborWF::create_peer( name, socket, 1024, 1024, Arc::new(exec.clone()), None, delay ).expect( "spawn peer" );
 
 
 	let peer_evts = peer.observe( ObserveConfig::default() ).await.expect( "pharos not closed" );
@@ -113,13 +114,11 @@ pub async fn peer_connect( socket: Endpoint, exec: impl Spawn + SpawnHandle< Mai
 	debug!( "start mailbox for [{}] in peer_connect", name );
 
 
-	exec
+	exec.spawn( async
+	{
+		peer_mb.start( peer ).await;
 
-		.spawn( async
-		{
-			peer_mb.start( peer ).await;
-		})
-		.expect( "start mailbox of Peer" );
+	}).expect( "start mailbox of Peer" );
 
 
 	(peer_addr, evts)
@@ -132,10 +131,17 @@ pub async fn provider( name: Option< Arc<str> >, exec: impl Spawn + SpawnHandle<
 	-> (Endpoint, JoinHandle< MailboxEnd<Peer> >)
 {
 	let name = name.map( |n| n.to_string() ).unwrap_or_else( || "unnamed".to_string() );
+
 	// Create mailbox for our handler
 	//
 	debug!( "start mailbox for Sum handler in provider: {}", name );
-	let addr_handler = Addr::builder( "handler" ).spawn( Sum(0), &exec ).expect( "spawn actor mailbox" );
+
+
+	let addr_handler = Addr::builder( "handler" )
+
+		.spawn( Sum(0), &exec )
+		.expect( "spawn actor mailbox" );
+
 
 	// register Sum with peer as handler for Add and Show
 	//
@@ -147,12 +153,10 @@ pub async fn provider( name: Option< Arc<str> >, exec: impl Spawn + SpawnHandle<
 	// get a framed connection
 	//
 	let (ab, ba) = Endpoint::pair( 128, 128 );
-
 	debug!( "start mailbox for provider" );
 	let (_, _peer_evts, handle) = peer_listen( ab, Arc::new(sm), exec, "provider" ).await;
 
 	trace!( "End of provider" );
-
 	(ba, handle)
 }
 
@@ -170,14 +174,12 @@ pub async fn relay
 )
 {
 	debug!( "start mailbox for relay_to_provider" );
-
 	let (mut provider_addr, _provider_evts) = peer_connect( connect, exec.clone(), "relay_to_provider" ).await;
 	let provider_addr2 = provider_addr.clone();
 	let ex1            = exec.clone();
 
 
 	// Relay part ---------------------
-
 	let relay = async move
 	{
 		// create peer with stream/sink + service map
@@ -192,23 +194,24 @@ pub async fn relay
 
 		let add  = <Add as remotes::Service>::sid();
 		let show = <Show as remotes::Service>::sid();
-
 		let handler: Box< dyn Relay<CborWF> > = Box::new( provider_addr2 );
-
 		let mut relayed = vec![add];
 
 		if relay_show { relayed.push( show ); }
 
-		let rm = Arc::new( RelayMap::new( handler.into(), relayed ) );
+		let rm = Arc::new( RelayMap::new(handler.into(), relayed) );
+
 		peer.register_services(rm);
 
 		debug!( "start mailbox for relay_to_consumer" );
 		peer_mb.start( peer ).await;
+
 		warn!( "relay async block finished" );
 	};
 
 
 	let (relay_fut, relay_outcome) = relay.remote_handle();
+
 	exec.spawn( relay_fut ).expect( "failed to spawn server" );
 
 	// we need to spawn this after this relay, otherwise this relay is not listening yet when we try to connect.
@@ -218,6 +221,7 @@ pub async fn relay
 	// If the consumer closes the connection, close our connection to provider.
 	//
 	relay_outcome.await;
+
 	warn!( "relay finished, closing connection" );
 
 	provider_addr
@@ -241,7 +245,6 @@ pub async fn relay_closure
 )
 {
 	debug!( "start mailbox for relay_to_provider" );
-
 	let mut providers: Vec< WeakAddr<Peer> > = Vec::new();
 
 
@@ -259,7 +262,6 @@ pub async fn relay_closure
 
 
 	// Relay part ---------------------
-
 	let relay = async move
 	{
 		// create peer with stream/sink + service map
@@ -279,7 +281,6 @@ pub async fn relay_closure
 		let handler = Box::new( move |_: &ServiceID| -> Box< dyn Relay<CborWF> >
 		{
 			static IDX: AtomicUsize = AtomicUsize::new(0);
-
 			let i    = IDX.fetch_add( 1, Relaxed );
 			let addr = &providers2[i % providers2.len()];
 
@@ -291,17 +292,19 @@ pub async fn relay_closure
 
 		if relay_show { relayed.push( show ); }
 
-		let rm = Arc::new( RelayMap::new( ServiceHandler::Closure(handler), relayed ) );
+		let rm = Arc::new( RelayMap::new(ServiceHandler::Closure(handler), relayed) );
 
 		peer.register_services(rm);
 
 		debug!( "start mailbox for relay_to_consumer" );
 		peer_mb.start( peer ).await;
+
 		warn!( "relay async block finished" );
 	};
 
 
 	let (relay_fut, relay_outcome) = relay.remote_handle();
+
 	exec.spawn( relay_fut ).expect( "failed to spawn server" );
 
 	// we need to spawn this after this relay, otherwise this relay is not listening yet when we try to connect.
@@ -311,6 +314,7 @@ pub async fn relay_closure
 	// If the consumer closes the connection, close our connection to provider.
 	//
 	relay_outcome.await;
+
 	warn!( "relay finished, closing connection" );
 
 	for mut addr in providers

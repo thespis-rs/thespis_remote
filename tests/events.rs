@@ -12,8 +12,6 @@
 // - ✔ handling remote errors on call (let the caller know there were connection errors) -> tested in relay.rs
 //
 // - TODO: fuzz, SEND A WHOLE BUNCH OF BINARY DATA OVER THE NETWORK AND VERIFY THE CORRECT ERROR FOR EACH TYPE OF INPUT.
-
-
 mod common;
 
 use common         :: *                ;
@@ -34,7 +32,7 @@ async fn close_connection()
 	{
 		// get a framed connection
 		//
-		let (_, _, handle) = peer_listen( server, Arc::new( add_show_sum() ), AsyncStd, "nodea" ).await;
+		let (_, _, handle) = peer_listen( server, Arc::new(add_show_sum()), AsyncStd, "nodea" ).await;
 
 		handle.await;
 	};
@@ -82,7 +80,7 @@ async fn close_connection_call()
 	{
 		// get a framed connection
 		//
-		let (_, _, handle) = peer_listen( server, Arc::new( add_show_sum() ), AsyncStd, "nodea" ).await;
+		let (_, _, handle) = peer_listen( server, Arc::new(add_show_sum()), AsyncStd, "nodea" ).await;
 
 		handle.await;
 	};
@@ -124,7 +122,6 @@ async fn close_connection_call()
 async fn header_unknown_service_error()
 {
 	// flexi_logger::Logger::with_str( "events=trace, thespis_impl=info, thespis_remote=trace, tokio=warn" ).start().unwrap();
-
 	let (server, client) = Endpoint::pair( 64, 64 );
 
 
@@ -132,9 +129,8 @@ async fn header_unknown_service_error()
 	{
 		// get a framed connection
 		//
-		let (_, mut evts, handle) = peer_listen( server, Arc::new( add_show_sum() ), AsyncStd, "nodea" ).await;
-
-		let sid = Some( ServiceID::from(1) );
+		let (_, mut evts, handle) = peer_listen( server, Arc::new(add_show_sum()), AsyncStd, "nodea" ).await;
+		let sid                   = Some( ServiceID::from(1) );
 
 
 		match evts.next().await.unwrap()
@@ -158,19 +154,20 @@ async fn header_unknown_service_error()
 
 		// Create some random data that shouldn't deserialize
 		//
-		let sid = ServiceID::from(1);
-		let cid = ConnID::random();
+		let     sid = ServiceID::from(1);
+		let     cid = ConnID::random();
+		let mut ms  = CborWF::with_capacity( std::mem::size_of::<Add>() );
 
-		let mut ms = CborWF::with_capacity( std::mem::size_of::<Add>() );
 		ms.set_sid(sid);
 		ms.set_cid(cid);
+
 		serde_cbor::to_writer( &mut ms, &Add(5) ).unwrap();
 
 		peera.call(ms).await.expect( "call peera" ).expect( "call peera" );
 
 		assert_eq!
 		(
-			PeerEvent::RemoteError( ConnectionError::UnknownService
+			PeerEvent::RemoteError(ConnectionError::UnknownService
 			{
 				sid: Some(sid),
 				cid: cid.into()
@@ -212,7 +209,7 @@ async fn call_deserialize()
 	{
 		// get a framed connection
 		//
-		let (_, mut evts, handle) = peer_listen( server, Arc::new( add_show_sum() ), AsyncStd, "nodea" ).await;
+		let (_, mut evts, handle) = peer_listen( server, Arc::new(add_show_sum()), AsyncStd, "nodea" ).await;
 
 
 		match evts.next().await.unwrap()
@@ -241,20 +238,27 @@ async fn call_deserialize()
 
 		// This is the corrupt one that should trigger a deserialization error and close the connection
 		//
-		let cod = vec![1, 2, 3, 4];
-
-		let mut wf = CborWF::default();
+		let     cod = vec![1, 2, 3, 4];
+		let mut wf  = CborWF::default();
 
 		wf.set_sid(sid);
 		wf.set_cid(cid);
 		wf.write_all( &cod ).expect( "write to wf" );
+
 		serde_cbor::to_writer( &mut wf, &Add(5) ).unwrap();
 
-		peera.call(wf).await.expect( "send ms to peera" ).expect( "no network error" );
+
+		peera
+
+			.call(wf)
+			.await
+			.expect( "send ms to peera" )
+			.expect( "no network error" );
+
 
 		assert_eq!
 		(
-			PeerEvent::RemoteError( ConnectionError::Deserialize
+			PeerEvent::RemoteError(ConnectionError::Deserialize
 			{
 				sid: <Add as remotes::Service>::sid().into() ,
 				cid: cid.into()                              ,
@@ -288,7 +292,6 @@ async fn call_deserialize()
 async fn sm_deserialize_error()
 {
 	// flexi_logger::Logger::with_str( "events=trace, thespis_impl=trace, thespis_remote_impl=trace, tokio=warn" ).start().unwrap();
-
 	let (server, client) = Endpoint::pair( 64, 64 );
 
 
@@ -296,7 +299,7 @@ async fn sm_deserialize_error()
 	{
 		// get a framed connection
 		//
-		let (_, mut evts, handle) = peer_listen( server, Arc::new( add_show_sum() ), AsyncStd, "nodea" ).await;
+		let (_, mut evts, handle) = peer_listen( server, Arc::new(add_show_sum()), AsyncStd, "nodea" ).await;
 
 
 		match evts.next().await.unwrap()
@@ -320,10 +323,10 @@ async fn sm_deserialize_error()
 
 		// Create some random data that shouldn't deserialize
 		//
-		let sid = <Add as remotes::Service>::sid();
-		let cid = ConnID::random();
+		let     sid = <Add as remotes::Service>::sid();
+		let     cid = ConnID::random();
+		let mut wf  = CborWF::with_capacity(2);
 
-		let mut wf = CborWF::with_capacity(2);
 		wf.set_sid(sid);
 		wf.set_cid(cid);
 		wf.write_all( &[3, 3] ).unwrap();
@@ -332,7 +335,7 @@ async fn sm_deserialize_error()
 
 		assert_eq!
 		(
-			PeerEvent::RemoteError( ConnectionError::Deserialize
+			PeerEvent::RemoteError(ConnectionError::Deserialize
 			{
 				sid: <Add as remotes::Service>::sid().into() ,
 				cid: cid.into()                              ,

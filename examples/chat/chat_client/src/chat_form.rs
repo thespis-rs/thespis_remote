@@ -42,22 +42,21 @@ impl Handler<ChatSubmitEvt> for ChatForm
 	#[ async_fn_local ] fn handle_local( &mut self, msg: ChatSubmitEvt )
 	{
 		info!( "Chat submit button clicked" );
-
 		msg.e.prevent_default();
 
 		let nickre = Regex::new( r"^/nick (\w{1,15})" ).unwrap();
 
 		// Note that we always add a newline below, so we have to match it.
 		//
-		let helpre = Regex::new( r"^/help\n$" ).unwrap();
-
+		let helpre   = Regex::new( r"^/help\n$" ).unwrap();
 		let textarea = get_id( "chat_input" );
 		let textarea: &HtmlTextAreaElement = textarea.unchecked_ref();
 
 		debug!( "on_submit" );
-
 		let text = textarea.value().trim().to_string() + "\n";
+
 		textarea.set_value("");
+
 		let _ = textarea.focus();
 
 		if text == "\n" { return; }
@@ -67,7 +66,6 @@ impl Handler<ChatSubmitEvt> for ChatForm
 		if let Some(cap) = nickre.captures( &text )
 		{
 			debug!( "handle set nick: {:#?}", &text );
-
 			self.app.send( SetNick { nick: cap[1].to_string() } ).await.expect_throw( "chang nick" );
 		}
 		// if this is a /help message
@@ -75,16 +73,13 @@ impl Handler<ChatSubmitEvt> for ChatForm
 		else if helpre.is_match( &text )
 		{
 			debug!( "handle /help: {:#?}", &text );
-
 			self.chat_window.send( PrintHelp {} ).await.expect_throw( "chang nick" );
-
 			return;
 		}
 
 		else
 		{
 			debug!( "handle send: {:#?}", &text );
-
 			self.app.send( NewChatMsg(text) ).await.expect_throw( "chang nick" );
 		}
 	}

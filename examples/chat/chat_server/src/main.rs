@@ -2,6 +2,7 @@
 //! ws_stream_wasm.
 //
 #![ allow( clippy::suspicious_else_formatting ) ]
+
 // mod error;
 mod server ;
 mod user   ;
@@ -16,22 +17,21 @@ mod import
 {
 	pub(crate) use
 	{
-		async_executors       :: { TokioTp, TokioTpBuilder                                      } ,
-		async_tungstenite     :: { accept_async, tokio::TokioAdapter, WebSocketStream           } ,
-		chat_format           :: *                                                                ,
-		chrono                :: Utc                                                              ,
-		log                   :: *                                                                ,
-		pharos                :: { Filter, Observable                                           } ,
-		regex                 :: Regex                                                            ,
-		std                   :: { collections::HashMap, env, net::SocketAddr, sync::Arc        } ,
-		thespis               :: { async_fn, Actor, Address, Handler, Identify, Message, Return } ,
-		thespis_impl          :: Addr                                                             ,
-		thespis_remote        :: { CborWF, PeerEvent, WireFormat                                } ,
-		tokio::net            :: { TcpListener, TcpStream                                       } ,
-		warp                  :: Filter as _                                                      ,
-		ws_stream_tungstenite :: *                                                                ,
-
-		futures :: { future::FutureExt, sink::SinkExt, stream::StreamExt, task::SpawnExt } ,
+		async_executors       :: { TokioTp, TokioTpBuilder                                             } ,
+		async_tungstenite     :: { accept_async, tokio::TokioAdapter, WebSocketStream                  } ,
+		chat_format           :: { *                                                                   } ,
+		chrono                :: { Utc                                                                 } ,
+		futures               :: { future::FutureExt, sink::SinkExt, stream::StreamExt, task::SpawnExt } ,
+		log                   :: { *                                                                   } ,
+		pharos                :: { Filter, Observable                                                  } ,
+		regex                 :: { Regex                                                               } ,
+		std                   :: { collections::HashMap, env, net::SocketAddr, sync::Arc               } ,
+		thespis               :: { async_fn, Actor, Address, Handler, Identify, Message, Return        } ,
+		thespis_impl          :: { Addr                                                                } ,
+		thespis_remote        :: { CborWF, PeerEvent, WireFormat                                       } ,
+		tokio::net            :: { TcpListener, TcpStream                                              } ,
+		warp                  :: { Filter as _                                                         } ,
+		ws_stream_tungstenite :: { *                                                                   } ,
 	};
 }
 
@@ -52,7 +52,7 @@ fn main()
 	).expect( "flexi_logger" ).start().expect( "flexi_logger" );
 
 
-	exec.spawn( accept_ws( exec.clone() ) ).expect( "spawn accept_ws" );
+	exec.spawn( accept_ws(exec.clone()) ).expect( "spawn accept_ws" );
 
 	exec.block_on( async
 	{
@@ -60,9 +60,8 @@ fn main()
 		//
 		let index   = warp::path::end().and( warp::fs::file("../chat_client/index.html") )        ;
 		let style   = warp::path( "style.css" ).and( warp::fs::file("../chat_client/style.css") ) ;
-		let statics = warp::path( "pkg"       ).and( warp::fs::dir("../chat_client/pkg")        ) ;
-
-		let routes = index.or( style ).or( statics );
+		let statics = warp::path( "pkg"       ).and( warp::fs::dir ("../chat_client/pkg"      ) ) ;
+		let routes  = index.or( style ).or( statics );
 
 
 		let addr: SocketAddr =
@@ -83,8 +82,7 @@ async fn accept_ws( exec: TokioTp )
 	// Create mailbox for peer
 	//
 	let sv_addr = Addr::builder( "server" ).spawn( Server::new(), &exec ).expect( "spawn server" );
-
-	let socket = TcpListener::bind( "127.0.0.1:3012" ).await.expect( "listen for ws conn" );
+	let socket  = TcpListener::bind( "127.0.0.1:3012" ).await.expect( "listen for ws conn" );
 
 	loop
 	{
@@ -126,7 +124,7 @@ async fn accept_ws( exec: TokioTp )
 
 		exec
 
-			.spawn( handle_conn( socket, peer_addr, sv_addr.clone(), exec.clone() ) )
+			.spawn( handle_conn(socket, peer_addr, sv_addr.clone(), exec.clone()) )
 			.expect( "spawn handle ws connection" );
 	}
 }
@@ -145,7 +143,6 @@ async fn handle_conn
 )
 {
 	info!( "Handle WS connection from: {:?}", peer_addr );
-
 	let ws_stream = WsStream::new( socket );
 
 
@@ -184,23 +181,21 @@ async fn handle_conn
 	//
 	peer.register_services( Arc::new(sm) );
 
-	let peer_out = client_map::RemoteAddr::new( peer_addr );
-	let user     = User::new( server.clone(), usr_addr.clone(), peer_out );
-
-	let filter = Filter::Pointer( |e| *e == PeerEvent::Closed || *e == PeerEvent::ClosedByRemote );
-
+	let peer_out  = client_map::RemoteAddr::new( peer_addr );
+	let user      = User::new( server.clone(), usr_addr.clone(), peer_out );
+	let filter    = Filter::Pointer( |e| *e == PeerEvent::Closed || *e == PeerEvent::ClosedByRemote );
 	let close_evt = peer.observe( filter.into() ).await.expect( "pharos not closed" ).into_future();
 
-	exec.spawn( usr_mb.start( user ).map( |_| () ) ).expect( "spawn user mailbox" );
-	exec.spawn( peer_mb.start( peer ).map( |_| () ) ).expect( "spawn peer mailbox" );
+	exec.spawn( usr_mb.start(user).map(|_| ()) ).expect( "spawn user mailbox" );
+	exec.spawn( peer_mb.start(peer).map(|_| ()) ).expect( "spawn peer mailbox" );
 
 	debug!( "Server handle wait close event" );
-
 	close_evt.await;
 
 	// Make sure we remove the user from the list
 	//
 	let user_id = usr_addr.id();
+
 	server.send( ConnectionClosed(user_id) ).await.expect( "close connection" );
 
 	debug!( "Server handle connection end" );

@@ -37,7 +37,7 @@ impl<Wf: WireFormat + Send + 'static> Handler< IncomingCallResponse<Wf> > for Pe
 
 			// Normally if this fails it means the receiver of the channel was dropped...
 			//
-			if channel.send( Ok( msg.frame ) ).is_err()
+			if channel.send( Ok(msg.frame) ).is_err()
 			{
 				warn!( "{}: Received response for dead actor, cid: {}.", self.identify(), msg.cid );
 			}

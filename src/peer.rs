@@ -231,7 +231,7 @@ pub trait PeerExec<Wf: WireFormat = CborWF>:
 
 impl<T, Wf: WireFormat> PeerExec<Wf> for T
 
-	where T: SpawnHandle< Result<Response<Wf>, PeerErr> > + SpawnHandle<()> + Clone + Send + Sync + 'static ,
+	where T: SpawnHandle< Result<Response<Wf>, PeerErr> > + SpawnHandle<()> + Clone + Send + Sync + 'static
 
 {}
 
@@ -361,27 +361,26 @@ impl<Wf: WireFormat> Peer<Wf>
 		-> Result<Self, PeerErr>
 	{
 		trace!( "{}: Create peer", &addr_in );
-
 		let exec: Arc< dyn SpawnHandle< Result<Response<Wf>, PeerErr> > + Send + Sync + 'static > = Arc::new( exec );
 		let (nursery, nursery_stream) = Nursery::new( exec.clone() );
 
 
 		let nursery_handle =
 
-			exec.spawn_handle( Self::listen_request_results( nursery_stream, addr_out ) ).map_err( |_| -> PeerErr
+			exec.spawn_handle( Self::listen_request_results(nursery_stream, addr_out) ).map_err( |_| -> PeerErr
 			{
 				let ctx = PeerErrCtx::default()
 
 					.peer_id  ( addr_in.id()   )
 					.peer_name( addr_in.name() )
-					.context( Some( "Request results stream for peer".to_string() ) );
+					.context  ( Some("Request results stream for peer".to_string()) );
 
 
 				PeerErr::Spawn { ctx }
 			})?;
 
 
-		nursery.nurse( Self::listen_incoming( incoming, addr_in.clone(), bp.clone() ) ).map_err( |_| -> PeerErr
+		nursery.nurse( Self::listen_incoming(incoming, addr_in.clone(), bp.clone()) ).map_err( |_| -> PeerErr
 		{
 			let ctx = PeerErrCtx { context: "Incoming stream for peer".to_string().into(), ..Default::default() };
 
@@ -507,6 +506,7 @@ impl<Wf: WireFormat> Peer<Wf>
 				out.send(msg).await.map_err( |source|
 				{
 					let ctx = self.ctx( sid, cid, "Sending out WireFormat" );
+
 					PeerErr::WireFormat { ctx, source }
 				})
 			}
@@ -532,9 +532,8 @@ impl<Wf: WireFormat> Peer<Wf>
 	async fn send_err
 	(
 		&mut self,
-
-		cid  : ConnID,
-		err  : &ConnectionError,
+		cid  :  ConnID          ,
+		err  : &ConnectionError ,
 		close: bool, // whether the connection should be closed (eg stream corrupted)
 	)
 	{
@@ -580,10 +579,12 @@ impl<Wf: WireFormat> Peer<Wf>
 		// It's bigger in CBOR because it has String data.
 		//
 		let mut msg = Wf::with_capacity( std::mem::size_of::<ConnectionError>() * 2 );
-		msg.set_sid( ServiceID::null() );
-		msg.set_cid(cid);
-		serde_cbor::to_writer( &mut msg, err ).expect( "serialize ConnectionError" );
 
+		msg.set_sid( ServiceID::null() );
+
+		msg.set_cid(cid);
+
+		serde_cbor::to_writer( &mut msg, err ).expect( "serialize ConnectionError" );
 		msg
 	}
 }
@@ -597,7 +598,6 @@ impl<Wf: WireFormat> Handler<Wf> for Peer<Wf>
 	#[ async_fn ] fn handle( &mut self, msg: Wf ) -> <Wf as Message>::Return
 	{
 		trace!( "{}: sending OUT WireFormat", self.identify() );
-
 		self.send_msg(msg).await
 	}
 }
