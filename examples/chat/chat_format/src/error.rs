@@ -9,14 +9,14 @@ use crate::{ import::* };
 //
 pub struct ChatErr
 {
-	pub(crate) kind : ChatErrKind,
+	pub(crate) kind: ChatErrKind,
 }
 
 
 
 /// The different kind of errors that can happen when you use the `ws_stream` API.
 //
-#[non_exhaustive]
+#[ non_exhaustive ]
 #[ derive( Debug, Serialize, Deserialize ) ]
 //
 pub enum ChatErrKind
@@ -39,10 +39,7 @@ pub enum ChatErrKind
 }
 
 
-
 impl ErrorTrait for ChatErr {}
-
-
 
 
 impl fmt::Display for ChatErrKind
@@ -52,9 +49,9 @@ impl fmt::Display for ChatErrKind
 		match self
 		{
 			Self::NickInvalid   => fmt::Display::fmt( "The new nickname is invalid (must be 1-15 word characters (\\w regex class)).", f ) ,
-			Self::NickInuse     => fmt::Display::fmt( "The nickname is already in use.", f ) ,
-			Self::NickUnchanged => fmt::Display::fmt( "The old nickname is the same as the new one.", f ) ,
-			Self::AlreadyJoined => fmt::Display::fmt( "You can only call join once.", f ) ,
+			Self::NickInuse     => fmt::Display::fmt( "The nickname is already in use."             , f )                                  ,
+			Self::NickUnchanged => fmt::Display::fmt( "The old nickname is the same as the new one.", f )                                  ,
+			Self::AlreadyJoined => fmt::Display::fmt( "You can only call join once."                , f )                                  ,
 		}
 	}
 }
@@ -69,7 +66,6 @@ impl fmt::Display for ChatErr
 }
 
 
-
 impl ChatErr
 {
 	/// Allows matching on the error kind
@@ -79,6 +75,7 @@ impl ChatErr
 		&self.kind
 	}
 }
+
 
 impl From<ChatErrKind> for ChatErr
 {

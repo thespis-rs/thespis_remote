@@ -9,8 +9,8 @@ use crate::{ import::*, *, peer::RequestError };
 //
 pub struct IncomingSend<Wf>
 {
-	pub(crate) frame: Wf,
-	pub(crate) sid  : ServiceID,
+	pub(crate) frame: Wf        ,
+	pub(crate) sid  : ServiceID ,
 }
 
 
@@ -22,11 +22,12 @@ impl<Wf: WireFormat> Message for IncomingSend<Wf>
 }
 
 
+
 ///
 //
-impl<Wf: WireFormat + Send + 'static> Handler<IncomingSend<Wf>> for Peer<Wf>
+impl<Wf: WireFormat + Send + 'static> Handler< IncomingSend<Wf> > for Peer<Wf>
 {
-	#[async_fn] fn handle( &mut self, msg: IncomingSend<Wf> ) -> <IncomingSend<Wf> as Message>::Return
+	#[ async_fn ] fn handle( &mut self, msg: IncomingSend<Wf> ) -> <IncomingSend<Wf> as Message>::Return
 	{
 		let identity = self.identify();
 
@@ -34,17 +35,18 @@ impl<Wf: WireFormat + Send + 'static> Handler<IncomingSend<Wf>> for Peer<Wf>
 
 		let ctx = self.ctx( msg.sid, None, "Peer: Handle incoming send" );
 
+
 		let sm = match self.services.get( &msg.sid )
 		{
-			Some( sm ) => sm,
+			Some(sm) => sm,
 
 			// service_id unknown => send back and log error
 			//
 			None =>
 			{
-				let err = PeerErr::UnknownService{ ctx };
+				let err = PeerErr::UnknownService { ctx };
 
-				self.handle( RequestError::from( err ) ).await;
+				self.handle( RequestError::from(err) ).await;
 
 				return;
 			}
@@ -63,11 +65,10 @@ impl<Wf: WireFormat + Send + 'static> Handler<IncomingSend<Wf>> for Peer<Wf>
 
 				let err = match e
 				{
-					PeerErr::NoHandler  {..} => PeerErr::NoHandler  {ctx} ,
-					PeerErr::Deserialize{..} => PeerErr::Deserialize{ctx} ,
-					_                        => unreachable!()            ,
+					PeerErr::NoHandler   { .. } => PeerErr::NoHandler   { ctx } ,
+					PeerErr::Deserialize { .. } => PeerErr::Deserialize { ctx } ,
+					_ => unreachable!()
 				};
-
 
 				// If we are no longer around, just log the error.
 				//
@@ -76,7 +77,7 @@ impl<Wf: WireFormat + Send + 'static> Handler<IncomingSend<Wf>> for Peer<Wf>
 		};
 
 
-		if self.nursery.nurse( fut ).is_err()
+		if self.nursery.nurse(fut).is_err()
 		{
 			let ctx = self.ctx( msg.sid, None, "sm.send_service" );
 

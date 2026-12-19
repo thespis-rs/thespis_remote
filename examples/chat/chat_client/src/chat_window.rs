@@ -1,5 +1,6 @@
 use crate::{ import::*, * };
 
+
 const HELP: &str = "Available commands:
 /nick NEWNAME # change nick (must be between 1 and 15 word characters)
 /help # Print available commands";
@@ -9,11 +10,12 @@ const HELP: &str = "Available commands:
 //
 pub struct ChatWindow
 {
-	div      : HtmlDivElement               ,
-	users    : HashMap< usize, Addr<User> > ,
-	srv_color: Color                        ,
+	div       : HtmlDivElement               ,
+	users     : HashMap< usize, Addr<User> > ,
+	srv_color : Color                        ,
 	_clt_color: Color                        ,
 }
+
 
 
 impl ChatWindow
@@ -22,10 +24,10 @@ impl ChatWindow
 	{
 		Self
 		{
-			div       : get_id( dom_id ).unchecked_into(),
-			users     : HashMap::new()                   ,
-			srv_color : Color::random().light()          ,
-			_clt_color : Color::random().light()          ,
+			div       : get_id( dom_id ).unchecked_into() ,
+			users     : HashMap::new()                    ,
+			srv_color : Color::random().light()           ,
+			_clt_color: Color::random().light()           ,
 		}
 	}
 
@@ -33,29 +35,31 @@ impl ChatWindow
 
 	fn append_line( &mut self, time: f64, nick: &str, line: &str, color: &Color, color_all: bool )
 	{
-		let p: HtmlElement = document().create_element( "p"    ).expect_throw( "create p"    ).unchecked_into();
+		let p: HtmlElement = document().create_element("p").expect_throw( "create p" ).unchecked_into();
 		let n: HtmlElement = document().create_element( "span" ).expect_throw( "create span" ).unchecked_into();
 		let m: HtmlElement = document().create_element( "span" ).expect_throw( "create span" ).unchecked_into();
 		let t: HtmlElement = document().create_element( "span" ).expect_throw( "create span" ).unchecked_into();
 
 		n.style().set_property( "color", &color.to_css() ).expect_throw( "set color" );
 
+
 		if color_all
 		{
 			m.style().set_property( "color", &color.to_css() ).expect_throw( "set color" );
 		}
 
+
 		// Js needs milliseconds, where the server sends seconds
 		//
-		let time = Date::new( &( time * 1000.0 ).into() );
+		let time = Date::new( &(time * 1000.0).into() );
 
-		n.set_inner_text( &format!( "{}: ", nick )                                                                     );
-		m.set_inner_text( line                                                                                         );
+		n.set_inner_text( &format!( "{}: ", nick ) );
+		m.set_inner_text( line );
 		t.set_inner_text( &format!( "{:02}:{:02}:{:02} - ", time.get_hours(), time.get_minutes(), time.get_seconds() ) );
 
-		n.set_class_name( "nick"         );
+		n.set_class_name( "nick" );
 		m.set_class_name( "message_text" );
-		t.set_class_name( "time"         );
+		t.set_class_name( "time" );
 
 		p.append_child( &t ).expect_throw( "Couldn't append child" );
 		p.append_child( &n ).expect_throw( "Couldn't append child" );
@@ -71,10 +75,7 @@ impl ChatWindow
 		//
 		// We keep a margin of up to 2 pixels, because sometimes the two numbers don't align exactly.
 		//
-		if ( self.div.scroll_top() - max_scroll ).abs() < 3
-		{
-			p.scroll_into_view();
-		}
+		if (self.div.scroll_top() - max_scroll).abs() < 3 { p.scroll_into_view(); }
 	}
 }
 
@@ -94,18 +95,16 @@ impl Handler<Welcome> for ChatWindow
 }
 
 
-impl Handler< Disconnect > for ChatWindow
+impl Handler<Disconnect> for ChatWindow
 {
 	fn handle( &mut self, _: Disconnect ) -> Return<()>
 	{
-		self.div.set_inner_html( "" );
+		self.div.set_inner_html("");
 		self.users.clear();
 
 		ready(()).boxed()
 	}
 }
-
-
 
 
 pub struct ChatMsg
@@ -115,7 +114,12 @@ pub struct ChatMsg
 	pub txt : String ,
 }
 
-impl Message for ChatMsg { type Return = (); }
+
+impl Message for ChatMsg
+{
+	type Return = ();
+}
+
 
 
 impl Handler<ChatMsg> for ChatWindow
@@ -126,10 +130,9 @@ impl Handler<ChatMsg> for ChatWindow
 		//
 		let user = self.users.get_mut( &msg.sid ).expect_throw( "Couldn't find user" );
 
-		let (nick, color) = user.call( UserInfo{} ).await.expect_throw( "call user" );
+		let (nick, color) = user.call( UserInfo {} ).await.expect_throw( "call user" );
 
 		self.append_line( msg.time, &nick, &msg.txt, &color, false );
-
 	})}
 
 
@@ -146,13 +149,19 @@ impl Handler<ChatMsg> for ChatWindow
 //
 pub struct NewUser
 {
-	pub sid     : usize      ,
-	pub nick    : String     ,
-	pub addr    : Addr<User> ,
-	pub time    : f64        ,
+	pub sid : usize      ,
+	pub nick: String     ,
+	pub addr: Addr<User> ,
+	pub time: f64        ,
 }
 
-impl Message for NewUser { type Return = (); }
+
+impl Message for NewUser
+{
+	type Return = ();
+}
+
+
 
 impl Handler<NewUser> for ChatWindow
 {
@@ -160,12 +169,21 @@ impl Handler<NewUser> for ChatWindow
 	{
 		self.users.insert( msg.sid, msg.addr );
 
+
 		if msg.time != 0.0
 		{
 			let color = self.srv_color;
 
-			self.append_line( msg.time, "Server", &format!( "We welcome a new user, {}!", &msg.nick ), &color, true );
+			self.append_line
+			(
+				msg.time                                            ,
+				"Server"                                            ,
+				&format!( "We welcome a new user, {}!", &msg.nick ) ,
+				&color                                              ,
+				true                                                ,
+			);
 		}
+
 
 		ready(()).boxed()
 	}
@@ -173,9 +191,19 @@ impl Handler<NewUser> for ChatWindow
 
 
 
-pub struct UserLeft { pub time: f64, pub sid: usize }
+pub struct UserLeft
+{
+	pub time: f64   ,
+	pub sid : usize ,
+}
 
-impl Message for UserLeft { type Return = (); }
+
+impl Message for UserLeft
+{
+	type Return = ();
+}
+
+
 
 impl Handler<UserLeft> for ChatWindow
 {
@@ -185,15 +213,22 @@ impl Handler<UserLeft> for ChatWindow
 		//
 		let user = self.users.get_mut( &msg.sid ).expect_throw( "Couldn't find user" );
 
-		let (nick, _) = user.call( UserInfo{} ).await.expect_throw( "call user" );
+		let (nick, _) = user.call( UserInfo {} ).await.expect_throw( "call user" );
 
 		self.users.remove( &msg.sid );
 
 		let color = self.srv_color;
 
-		self.append_line( msg.time, "Server", &format!( "Sadly, {} left us.", &nick ), &color, true );
-
+		self.append_line
+		(
+			msg.time                                ,
+			"Server"                                ,
+			&format!( "Sadly, {} left us.", &nick ) ,
+			&color                                  ,
+			true                                    ,
+		);
 	})}
+
 
 
 	fn handle( &mut self, _: UserLeft ) -> Return<()>
@@ -204,7 +239,6 @@ impl Handler<UserLeft> for ChatWindow
 
 
 
-
 pub struct AnnounceNick
 {
 	pub time: f64    ,
@@ -212,7 +246,13 @@ pub struct AnnounceNick
 	pub new : String ,
 }
 
-impl Message for AnnounceNick { type Return = (); }
+
+impl Message for AnnounceNick
+{
+	type Return = ();
+}
+
+
 
 impl Handler<AnnounceNick> for ChatWindow
 {
@@ -231,11 +271,14 @@ impl Handler<AnnounceNick> for ChatWindow
 }
 
 
-
-
 pub struct PrintHelp {}
 
-impl Message for PrintHelp { type Return = (); }
+
+impl Message for PrintHelp
+{
+	type Return = ();
+}
+
 
 impl Handler<PrintHelp> for ChatWindow
 {

@@ -1,31 +1,28 @@
 use
 {
-	crate   :: { import::*, Peer, PeerErr, PeerExec, wire_format::* } ,
-	std::io :: { Write as _, Seek                                   } ,
-	futures :: { stream::{ select_with_strategy, PollNext }         } ,
+	crate           :: { import::*, wire_format::*, Peer, PeerErr, PeerExec } ,
+	futures::stream :: { select_with_strategy, PollNext                     } ,
+	std::io         :: { Seek, Write as _                                   } ,
 };
 
+mod encoder        ;
+mod decoder        ;
+mod decoder_noheap ;
 
-mod encoder;
-mod decoder;
-mod decoder_noheap;
+pub use encoder        :: * ;
+pub use decoder        :: * ;
+pub use decoder_noheap :: * ;
 
-pub use encoder::*;
-pub use decoder::*;
-pub use decoder_noheap::*;
 
-const LEN_LEN: usize = 8; // u64
-const LEN_SID: usize = 8; // u64
-const LEN_CID: usize = 8; // u64
-
-const IDX_LEN: usize = 0;
-const IDX_SID: usize = LEN_LEN;
-const IDX_CID: usize = IDX_SID + LEN_SID;
-const IDX_MSG: usize = IDX_CID + LEN_CID;
-
+const LEN_LEN   : usize = 8; // u64
+const LEN_SID   : usize = 8; // u64
+const LEN_CID   : usize = 8; // u64
+const IDX_LEN   : usize = 0;
+const IDX_SID   : usize = LEN_LEN;
+const IDX_CID   : usize = IDX_SID + LEN_SID;
+const IDX_MSG   : usize = IDX_CID + LEN_CID;
 const LEN_HEADER: usize = IDX_MSG;
 const BOUNDED   : usize = 5;
-
 
 
 /// A multi service message.
@@ -88,11 +85,11 @@ pub struct CborWF
 }
 
 
-
 impl Message for CborWF
 {
 	type Return = Result<(), PeerErr>;
 }
+
 
 
 impl CborWF
@@ -104,12 +101,14 @@ impl CborWF
 		self.data.get_ref()
 	}
 
+
 	fn set_len( &mut self, len: u64 ) -> &mut Self
 	{
-		self.data.get_mut()[ IDX_LEN..IDX_LEN+LEN_LEN ].as_mut().write_u64::<LittleEndian>( len ).unwrap();
+		self.data.get_mut()[IDX_LEN..IDX_LEN + LEN_LEN].as_mut().write_u64::<LittleEndian>(len).unwrap();
 		self
 	}
 }
+
 
 
 // All the methods here can panic. We should make sure that bytes is always big enough,
@@ -146,13 +145,11 @@ impl WireFormat for CborWF
 		bp            : Option< Arc<Semaphore> >                             ,
 		grace_period  : Option< Duration       >                             ,
 	)
-
-		-> Result< (Peer<CborWF>, Mailbox<Peer<CborWF>>, WeakAddr<Peer<CborWF>>), PeerErr >
-
+		-> Result<(Peer<CborWF>, Mailbox< Peer<CborWF> >, WeakAddr< Peer<CborWF> >), PeerErr>
 	{
 		let (reader, writer) = socket.split();
 
-		let stream = decoder::Decoder::new( reader, max_size_read  );
+		let stream = decoder::Decoder::new( reader, max_size_read );
 		let sink   = encoder::Encoder::new( writer, max_size_write );
 
 		// We will create 2 separate channels to the same mailbox.
@@ -163,24 +160,25 @@ impl WireFormat for CborWF
 		// prioritized over taking more inbound work. This will keep the
 		// system from congesting.
 		//
-		let ( low_tx,  low_rx) = futures::channel::mpsc::channel( BOUNDED );
+		let (low_tx, low_rx)   = futures::channel::mpsc::channel( BOUNDED );
 		let (high_tx, high_rx) = futures::channel::mpsc::channel( BOUNDED );
 
 		let strategy = |_: &mut ()| PollNext::Left;
-		let rx = Box::new( select_with_strategy( high_rx, low_rx, strategy ) );
+		let rx       = Box::new( select_with_strategy( high_rx, low_rx, strategy ) );
 
-		let low_tx  = low_tx .sink_map_err( |e| -> DynError { Box::new(e) } );
+		let low_tx  = low_tx.sink_map_err( |e| -> DynError { Box::new(e) } );
 		let high_tx = high_tx.sink_map_err( |e| -> DynError { Box::new(e) } );
 
 		let mb       = Mailbox::new( name, rx );
-		let addr_in  = mb.addr( Box::new( low_tx  ) );
-		let addr_out = mb.addr( Box::new( high_tx ) );
+		let addr_in  = mb.addr( Box::new( low_tx  ) ) ;
+		let addr_out = mb.addr( Box::new( high_tx ) ) ;
 		let weak_out = addr_out.weak();
 
 		let peer = Peer::new( addr_in, addr_out, stream, sink, Arc::new(exec), bp, grace_period )?;
 
 		Ok( (peer, mb, weak_out) )
 	}
+
 
 
 	/// The service id of this message. When coming in over the wire, this identifies
@@ -192,29 +190,28 @@ impl WireFormat for CborWF
 	{
 		// TODO: is this the most efficient way?
 		//
-		self.data.get_ref()[ IDX_SID..IDX_SID+LEN_SID ].as_ref().read_u64::<LittleEndian>().unwrap().into()
+		self.data.get_ref()[IDX_SID..IDX_SID + LEN_SID].as_ref().read_u64::<LittleEndian>().unwrap().into()
 	}
 
 
 	fn set_sid( &mut self, sid: ServiceID ) -> &mut Self
 	{
-		self.data.get_mut()[ IDX_SID..IDX_SID+LEN_SID ].as_mut().write_u64::<LittleEndian>( sid.into() ).unwrap();
+		self.data.get_mut()[IDX_SID..IDX_SID + LEN_SID].as_mut().write_u64::<LittleEndian>( sid.into() ).unwrap();
 		self
 	}
-
 
 
 	/// The connection id. This is used to match responses to outgoing calls.
 	//
 	fn cid( &self ) -> ConnID
 	{
-		self.data.get_ref()[ IDX_CID..IDX_CID+LEN_CID ].as_ref().read_u64::<LittleEndian>().unwrap().into()
+		self.data.get_ref()[IDX_CID..IDX_CID + LEN_CID].as_ref().read_u64::<LittleEndian>().unwrap().into()
 	}
 
 
 	fn set_cid( &mut self, cid: ConnID ) -> &mut Self
 	{
-		self.data.get_mut()[ IDX_CID..IDX_CID+LEN_CID ].as_mut().write_u64::<LittleEndian>( cid.into() ).unwrap();
+		self.data.get_mut()[IDX_CID..IDX_CID + LEN_CID].as_mut().write_u64::<LittleEndian>( cid.into() ).unwrap();
 		self
 	}
 
@@ -223,15 +220,17 @@ impl WireFormat for CborWF
 	//
 	fn msg( &self ) -> &[u8]
 	{
-		&self.data.get_ref()[ IDX_MSG.. ]
+		&self.data.get_ref()[IDX_MSG..]
 	}
+
 
 	/// The total length of the CborWF in bytes (header+payload)
 	//
 	fn len( &self ) -> u64
 	{
-		self.data.get_ref()[ IDX_LEN..IDX_LEN+LEN_LEN ].as_ref().read_u64::<LittleEndian>().unwrap()
+		self.data.get_ref()[IDX_LEN..IDX_LEN + LEN_LEN].as_ref().read_u64::<LittleEndian>().unwrap()
 	}
+
 
 	/// Make sure there is enough room for the serialized payload to avoid frequent re-allocation.
 	//
@@ -239,10 +238,7 @@ impl WireFormat for CborWF
 	{
 		trace!( "creating wf with capacity: {}", size );
 
-		let mut wf = Self
-		{
-			data: io::Cursor::new( Vec::with_capacity( size + LEN_HEADER ) )
-		};
+		let mut wf = Self { data: io::Cursor::new( Vec::with_capacity( size + LEN_HEADER ) ) };
 
 		wf.data.write_all( &[0u8; LEN_HEADER] ).unwrap();
 		wf.set_len( LEN_HEADER as u64 );
@@ -259,7 +255,7 @@ impl io::Write for CborWF
 	{
 		self.data.seek( io::SeekFrom::End(0) )?;
 
-		self.data.write( buf ).map(|written|
+		self.data.write(buf).map( |written|
 		{
 			trace!( "writing wf with mesg length: {}", self.len() + written as u64 - LEN_HEADER as u64 );
 
@@ -267,6 +263,7 @@ impl io::Write for CborWF
 			written
 		})
 	}
+
 
 	fn flush( &mut self ) -> io::Result<()>
 	{
@@ -283,10 +280,7 @@ impl Default for CborWF
 	//
 	fn default() -> Self
 	{
-		let mut wf = Self
-		{
-			data: io::Cursor::new( Vec::with_capacity( LEN_HEADER *2 ) )
-		};
+		let mut wf = Self { data: io::Cursor::new( Vec::with_capacity( LEN_HEADER * 2 ) ) };
 
 		wf.write_all( &[0u8; LEN_HEADER] ).unwrap();
 
@@ -300,7 +294,8 @@ impl TryFrom< Vec<u8> > for CborWF
 {
 	type Error = WireErr;
 
-	fn try_from( data: Vec<u8> ) -> Result< Self, WireErr >
+
+	fn try_from( data: Vec<u8> ) -> Result<Self, WireErr>
 	{
 		// at least verify we have enough bytes
 		// We allow an empty message. In principle I suppose a zero sized type could be
@@ -308,16 +303,17 @@ impl TryFrom< Vec<u8> > for CborWF
 		//
 		if data.len() < LEN_HEADER
 		{
-			return Err( WireErr::Deserialize{ context: "CborWF: not enough bytes even for the header.".to_string() } );
+			return Err( WireErr::Deserialize { context: "CborWF: not enough bytes even for the header.".to_string() } );
 		}
 
-		Ok( Self { data: io::Cursor::new(data) } )
+
+		Ok( Self { data: io::Cursor::new( data ) } )
 	}
 }
 
 
 
-#[ cfg(test) ]
+#[ cfg( test ) ]
 //
 mod tests
 {
@@ -332,14 +328,14 @@ mod tests
 	//
 	use
 	{
+		async_executors :: AsyncStd                              ,
+		crate           :: { MockConnection, TestSuite         } ,
+		futures::io     :: { AsyncReadExt, ReadHalf, WriteHalf } ,
 		super           :: { *, assert_eq                      } ,
-		crate           :: { TestSuite, MockConnection         } ,
-		futures::io     :: { WriteHalf, ReadHalf, AsyncReadExt } ,
-		async_executors :: { AsyncStd                          } ,
 	};
 
 
-	#[test]
+	#[ test ]
 	//
 	fn default_impl()
 	{
@@ -356,11 +352,11 @@ mod tests
 	}
 
 
-	#[test]
+	#[ test ]
 	//
 	fn with_capacity()
 	{
-		let wf = CborWF::with_capacity( 5 );
+		let wf = CborWF::with_capacity(5);
 
 		assert_eq!( LEN_HEADER + 5   , wf.data.get_ref().capacity() );
 		assert_eq!( LEN_HEADER as u64, wf.len()                     );
@@ -373,44 +369,43 @@ mod tests
 	}
 
 
-	#[test]
+	#[ test ]
 	//
 	fn set_len()
 	{
 		let mut wf = CborWF::default();
 
-		wf.set_len( 33 );
+		wf.set_len(33);
 		assert_eq!( wf.len(), 33 );
 	}
 
 
-	#[test]
+	#[ test ]
 	//
 	fn set_sid()
 	{
 		let mut wf = CborWF::default();
-		let sid = ServiceID::from_seed( &[ 1, 2, 3 ] );
+		let sid    = ServiceID::from_seed( &[1, 2, 3] );
 
-		wf.set_sid( sid );
+		wf.set_sid(sid);
 		assert_eq!( wf.sid(), sid );
 	}
 
 
-	#[test]
+	#[ test ]
 	//
 	fn set_cid()
 	{
 		let mut wf = CborWF::default();
-		let cid = ConnID::random();
+		let cid    = ConnID::random();
 
-		wf.set_cid( cid );
+		wf.set_cid(cid);
 		assert_eq!( wf.cid(), cid );
 	}
 
 
-
-	type Reader = ReadHalf <Box<dyn MockConnection>>;
-	type Writer = WriteHalf<Box<dyn MockConnection>>;
+	type Reader = ReadHalf< Box<dyn MockConnection> >;
+	type Writer = WriteHalf< Box<dyn MockConnection> >;
 
 
 	fn frame( socket: Box<dyn MockConnection>, max_size: usize ) -> (Encoder<Writer>, Decoder<Reader>)
@@ -424,7 +419,7 @@ mod tests
 	}
 
 
-	#[async_std::test]
+	#[ async_std::test ]
 	//
 	async fn decoder_encoder_heap()
 	{
@@ -445,7 +440,7 @@ mod tests
 	}
 
 
-	#[async_std::test]
+	#[ async_std::test ]
 	//
 	async fn decoder_encoder_noheap()
 	{
@@ -454,5 +449,3 @@ mod tests
 		test_suite.run( AsyncStd ).await;
 	}
 }
-
-

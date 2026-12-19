@@ -1,4 +1,5 @@
-use crate :: { import::*, ServiceID, ConnID };
+use crate::{ import::*, ConnID, ServiceID };
+
 
 /// All errors that can happen when receiving messages over the wire
 /// These will be broadcast to observers, so you can act upon them if necessary.
@@ -13,17 +14,28 @@ pub enum ConnectionError
 	/// An error deserializing the incoming actor message. This means the stream might be corrupt,
 	/// so the connection will be closed.
 	//
-	Deserialize{ sid: Option<ServiceID>, cid: Option<ConnID> },
+	Deserialize
+	{
+		sid: Option< ServiceID > ,
+		cid: Option< ConnID    > ,
+	},
 
 	/// An error deserializing the incoming data.
 	//
-	DeserializeWireFormat{ context: String },
+	DeserializeWireFormat
+	{
+		context: String
+	},
 
 	/// Your request could not be processed. This might mean spawning a future failed,
 	/// downcasting a Receiver failed or other errors that are clearly not the fault
 	/// of the remote peer.
 	//
-	InternalServerError{ sid: Option<ServiceID>, cid: Option<ConnID> },
+	InternalServerError
+	{
+		sid: Option< ServiceID > ,
+		cid: Option< ConnID    > ,
+	},
 
 	// The connection timed out while waiting for a response to a Call.
 	// This will actually be used internally when an outgoing call times out, since we need to
@@ -32,17 +44,27 @@ pub enum ConnectionError
 	//
 	#[ doc( hidden ) ]
 	//
-	Timeout{ sid: ServiceID },
+	Timeout
+	{
+		sid: ServiceID
+	},
 
 	/// We don't provide this service.
 	//
-	UnknownService{ sid: Option<ServiceID>, cid: Option<ConnID> },
+	UnknownService
+	{
+		sid: Option< ServiceID > ,
+		cid: Option< ConnID    > ,
+	},
 
 	/// We don't provide this service.
 	//
-	PubSubNoCall{ sid: Option<ServiceID>, cid: Option<ConnID> },
+	PubSubNoCall
+	{
+		sid: Option< ServiceID > ,
+		cid: Option< ConnID    > ,
+	},
 }
-
 
 
 impl std::error::Error for ConnectionError {}

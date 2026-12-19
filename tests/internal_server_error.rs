@@ -6,20 +6,22 @@
 //
 mod common;
 
-use common::*                       ;
-use common::remotes::Service        ;
-use common::import::{ * };
+use common          :: *       ;
+use common::remotes :: Service ;
+use common::import  :: *       ;
+
 
 
 // Test basic remote funcionality. Test intertwined sends and calls.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn no_handler()
 {
 	// flexi_logger::Logger::with_str( "trace" ).start().unwrap();
 
 	let (server, client) = Endpoint::pair( 64, 64 );
+
 
 	let peera = async move
 	{
@@ -33,12 +35,12 @@ async fn no_handler()
 
 		// Register our handlers
 		//
-		sm.register_handler::<Add >( addr_handler.clone_box() );
-		sm.register_handler::<Show>( addr_handler.clone_box() );
+		sm.register_handler::< Add  >( addr_handler.clone_box() );
+		sm.register_handler::< Show >( addr_handler.clone_box() );
 
 		// get a framed connection
 		//
-		let (_, _, handle) = peer_listen( server, Arc::new( sm ), AsyncStd, "peera" ).await;
+		let (_, _, handle) = peer_listen( server, Arc::new(sm), AsyncStd, "peera" ).await;
 
 		handle.await;
 
@@ -48,7 +50,7 @@ async fn no_handler()
 
 	let peerb = async move
 	{
-		let (mut peera, _)  = peer_connect( client, AsyncStd, "peer_b_to_peera" ).await;
+		let (mut peera, _) = peer_connect( client, AsyncStd, "peer_b_to_peera" ).await;
 
 		// Call the service and receive the response
 		//
@@ -56,7 +58,8 @@ async fn no_handler()
 
 		let res = addr.call( Add(5) ).await;
 
-		assert!(matches!( res,
+
+		assert!( matches!( res,
 
 			Err
 			(
@@ -77,7 +80,8 @@ async fn no_handler()
 
 		let res = addr.call( Show ).await;
 
-		assert!(matches!( res,
+
+		assert!( matches!( res,
 
 			Err
 			(
@@ -95,7 +99,12 @@ async fn no_handler()
 				if sid == Some(Show::sid())
 		));
 
-		peera.send( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to peera" );
+
+		peera
+
+			.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to peera" );
 	};
 
 
@@ -104,5 +113,3 @@ async fn no_handler()
 	//
 	join( peera, peerb ).await;
 }
-
-

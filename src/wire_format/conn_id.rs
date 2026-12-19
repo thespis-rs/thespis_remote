@@ -1,8 +1,9 @@
 use
 {
-	crate :: { import::*                },
-	super :: { unique_id::UniqueID      },
+	crate::import    :: *        ,
+	super::unique_id :: UniqueID ,
 };
+
 
 /// A unique identifier for a service that is exposed to other processes. This will allow
 /// identifying the type to which the payload needs to be deserialized and the actor to which
@@ -17,6 +18,7 @@ pub struct ConnID
 {
 	inner: UniqueID,
 }
+
 
 
 impl ConnID
@@ -34,7 +36,7 @@ impl ConnID
 	//
 	pub fn null() -> Self
 	{
-		Self{ inner: UniqueID::null() }
+		Self { inner: UniqueID::null() }
 	}
 
 
@@ -48,10 +50,9 @@ impl ConnID
 
 
 
-
 /// Internally is also represented as Bytes, so you just get a copy.
 //
-impl From< ConnID > for u64
+impl From<ConnID> for u64
 {
 	fn from( cid: ConnID ) -> u64
 	{
@@ -62,11 +63,11 @@ impl From< ConnID > for u64
 
 /// The object will just keep the bytes as internal representation, no copies will be made
 //
-impl From< u64 > for ConnID
+impl From<u64> for ConnID
 {
 	fn from( id: u64 ) -> Self
 	{
-		Self { inner: UniqueID::from( id ) }
+		Self { inner: UniqueID::from(id) }
 	}
 }
 
@@ -80,12 +81,11 @@ impl fmt::Display for ConnID
 }
 
 
-
 impl fmt::Debug for ConnID
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
-		self.inner.fmt( f )
+		self.inner.fmt(f)
 	}
 }
 

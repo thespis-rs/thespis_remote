@@ -1,10 +1,9 @@
-#![ cfg_attr( nightly, feature(doc_cfg) ) ]
-#![ doc = include_str!("../README.md") ]
-
-#![ doc    ( html_root_url = "https://docs.rs/thespis_remote"            ) ]
-#![ forbid ( unsafe_code                                                 ) ]
-#![ deny   ( /*missing_docs,*/ bare_trait_objects                        ) ]
-#![ allow  ( clippy::suspicious_else_formatting, clippy::type_complexity ) ]
+#![ cfg_attr( nightly, feature(doc_cfg)                                   ) ]
+#![ doc = include_str!( "../README.md" )                                    ]
+#![ doc     ( html_root_url = "https://docs.rs/thespis_remote"            ) ]
+#![ forbid  ( unsafe_code                                                 ) ]
+#![ deny    ( /*missing_docs,*/ bare_trait_objects                        ) ]
+#![ allow   ( clippy::suspicious_else_formatting, clippy::type_complexity ) ]
 
 #![ warn
 (
@@ -34,13 +33,13 @@ pub mod wire_format       ;
 
 pub use
 {
-	cbor_wf           :: * ,
-	peer              :: * ,
-	pub_sub           :: * ,
-	relay_map         :: * ,
-	service_handler   :: * ,
-	service_map       :: * ,
-	wire_format       :: * ,
+	cbor_wf         :: * ,
+	peer            :: * ,
+	pub_sub         :: * ,
+	relay_map       :: * ,
+	service_handler :: * ,
+	service_map     :: * ,
+	wire_format     :: * ,
 };
 
 
@@ -50,15 +49,15 @@ pub use
 //
 pub mod external_deps
 {
-	pub use futures      ;
-	pub use tracing      ;
-	pub use once_cell    ;
-	pub use serde_cbor   ;
-	pub use serde        ;
-	pub use thespis      ;
-	pub use thespis_impl ;
-	pub use paste        ;
-	pub use parking_lot  ;
+	pub use futures;
+	pub use tracing;
+	pub use once_cell;
+	pub use serde_cbor;
+	pub use serde;
+	pub use thespis;
+	pub use thespis_impl;
+	pub use paste;
+	pub use parking_lot;
 }
 
 
@@ -71,56 +70,53 @@ mod import
 {
 	pub(crate) use
 	{
-		async_executors :: { SpawnHandle, SpawnHandleExt, JoinHandle             } ,
-		tokio::sync     :: { Semaphore, OwnedSemaphorePermit                     } ,
+		async_executors :: { JoinHandle, SpawnHandle, SpawnHandleExt             } ,
 		async_nursery   :: { NurseExt, Nursery, NurseryStream                    } ,
-		byteorder       :: { ReadBytesExt, WriteBytesExt, LittleEndian           } ,
-		futures_timer   :: { Delay                                               } ,
-		tracing         :: { *                                                   } ,
-		once_cell       :: { sync::Lazy as SyncLazy                              } ,
-		parking_lot     :: { Mutex                                               } ,
-		pharos          :: { Pharos, Observe, Observable, ObserveConfig, PharErr } ,
-		rand            :: { Rng                                                 } ,
-		serde           :: { Serialize, Deserialize                              } ,
-		thespis         :: { *                                                   } ,
-		thespis_impl    :: { Addr, WeakAddr, ThesErr, Mailbox, DynError          } ,
-		twox_hash       :: { XxHash64                                            } ,
+		byteorder       :: { LittleEndian, ReadBytesExt, WriteBytesExt           } ,
+		futures_timer   :: Delay                                                   ,
+		once_cell::sync :: Lazy as SyncLazy                                        ,
+		parking_lot     :: Mutex                                                   ,
+		pharos          :: { Observable, Observe, ObserveConfig, PharErr, Pharos } ,
+		rand            :: Rng                                                     ,
+		serde           :: { Deserialize, Serialize                              } ,
+		thespis         :: *                                                       ,
+		thespis_impl    :: { Addr, DynError, Mailbox, ThesErr, WeakAddr          } ,
+		tokio::sync     :: { OwnedSemaphorePermit, Semaphore                     } ,
+		tracing         :: *                                                       ,
+		twox_hash       :: XxHash64                                                ,
 
-		std ::
+		std::
 		{
-			collections  :: { HashMap                } ,
+			collections  :: HashMap                    ,
 			convert      :: { TryFrom, TryInto       } ,
 			fmt                                        ,
+			future       :: Future                     ,
+			hash         :: Hasher                     ,
 			io                                         ,
-			future       :: { Future                 } ,
-			hash         :: { Hasher                 } ,
-			marker       :: { PhantomData            } ,
-			pin          :: { Pin                    } ,
-			sync         :: { Arc                    } ,
+			marker       :: PhantomData                ,
+			pin          :: Pin                        ,
+			sync         :: Arc                        ,
 			sync::atomic :: { AtomicU64, Ordering::* } ,
-			task         :: { Poll, Context          } ,
-			time         :: { Duration               } ,
+			task         :: { Context, Poll          } ,
+			time         :: Duration                   ,
 		},
 
-
-		futures ::
+		futures::
 		{
-			channel :: { oneshot, mpsc::{ self, UnboundedSender as futUnboundSender } } ,
-			future  :: { FutureExt                                                    } ,
-			prelude :: { Stream, Sink                                                 } ,
-			sink    :: { SinkExt                                                      } ,
-			stream  :: { StreamExt, FuturesUnordered                                  } ,
-			AsyncRead, AsyncReadExt,
-			AsyncWrite,
-			pin_mut,
+			channel :: { mpsc::{ self, UnboundedSender as futUnboundSender }, oneshot } ,
+			future  :: FutureExt                                                        ,
+			pin_mut                                                                     ,
+			prelude :: { Sink, Stream                                                 } ,
+			sink    :: SinkExt                                                          ,
+			stream  :: { FuturesUnordered, StreamExt                                  } ,
+			AsyncRead                                                                   ,
+			AsyncReadExt                                                                ,
+			AsyncWrite                                                                  ,
 		},
 	};
 
 
-	#[ cfg(test) ]
+	#[ cfg( test ) ]
 	//
-	pub(crate) use
-	{
-		pretty_assertions :: { assert_eq } ,
-	};
+	pub(crate) use pretty_assertions::assert_eq;
 }

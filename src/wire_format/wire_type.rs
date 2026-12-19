@@ -1,11 +1,11 @@
 /// Type of message.
 //
-#[ derive(Debug, Copy, Clone) ]
+#[ derive( Debug, Copy, Clone ) ]
 //
 pub enum WireType
 {
-	ConnectionError,
-	IncomingSend,
-	IncomingCall,
-	CallResponse,
+	ConnectionError ,
+	IncomingSend    ,
+	IncomingCall    ,
+	CallResponse    ,
 }

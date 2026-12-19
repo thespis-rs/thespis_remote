@@ -1,5 +1,6 @@
 use super::*;
 
+
 /// Control message for [Peer]. The peer needs it's own address for normal operation,
 /// so normally it will never drop, even if you drop all addresses you have of it.
 /// Since it will never drop, it's mailbox will never stop listening for incoming messages
@@ -25,26 +26,44 @@ pub struct CloseConnection
 	/// manually, set to false. The main effect of this is that the peer will send
 	/// PeerEvents::ConnectionClosedByRemote to observers instead of PeerEvent::ConnectionClosed.
 	//
-	pub remote: bool,
-	pub reason: String,
+	pub remote: bool   ,
+	pub reason: String ,
 }
 
-impl Message for CloseConnection { type Return = (); }
+
+impl Message for CloseConnection
+{
+	type Return = ();
+}
 
 
 
 impl<Wf: WireFormat> Handler<CloseConnection> for Peer<Wf>
 {
-	#[async_fn] fn handle( &mut self, msg: CloseConnection )
+	#[ async_fn ] fn handle( &mut self, msg: CloseConnection )
 	{
-		trace!( "{}: CloseConnection, by remote: {}, reason: {}", self.identify(), msg.remote, &msg.reason );
+		trace!
+		(
+			"{}: CloseConnection, by remote: {}, reason: {}" ,
+			self.identify()                                  ,
+			msg.remote                                       ,
+			&msg.reason                                      ,
+		);
 
 		self.closed = true;
 
+
 		// Since we don't close it, it shouldn't be closed.
 		//
-		if msg.remote { self.pharos.send( PeerEvent::ClosedByRemote ).await.expect( "pharos not closed" ) }
-		else          { self.pharos.send( PeerEvent::Closed         ).await.expect( "pharos not closed" ) }
+		if msg.remote
+		{
+			self.pharos.send( PeerEvent::ClosedByRemote ).await.expect( "pharos not closed" )
+		}
+
+		else
+		{
+			self.pharos.send( PeerEvent::Closed ).await.expect( "pharos not closed" )
+		}
 
 
 		// Try to close the connection properly
@@ -55,10 +74,10 @@ impl<Wf: WireFormat> Handler<CloseConnection> for Peer<Wf>
 			{
 				Ok(_) => {}
 
-				Err(source) =>
+				Err( source ) =>
 				{
 					let ctx = self.ctx( None, None, "Closing the connection" );
-					let err = PeerErr::WireFormat{ ctx, source };
+					let err = PeerErr::WireFormat { ctx, source };
 
 					// We didn't close it, so the expect should be fine.
 					//
@@ -66,36 +85,39 @@ impl<Wf: WireFormat> Handler<CloseConnection> for Peer<Wf>
 				}
 			};
 
+
 			self.outgoing = None;
 		};
 
 
 		self.nursery.close_nursery();
 
-
 		// try to drop close our mailbox and drop ourselves
 		//
 		self.addr = None;
 
-		if let Some( duration ) = self.grace_period {
-		if let Some( stream   ) = self.nursery_stream.take()
+
+		if let Some( duration ) = self.grace_period
 		{
-			let delay = Delay::new( duration );
+			if let Some( stream ) = self.nursery_stream.take()
+			{
+				let delay = Delay::new( duration );
 
-			pin_mut!( delay  );
-			pin_mut!( stream );
+				pin_mut!( delay  );
+				pin_mut!( stream );
 
-			futures::future::select( delay, stream ).await;
-		}}
+				futures::future::select( delay, stream ).await;
+			}
+		}
+
 
 		self.nursery_stream = None;
-
 
 		// Also clear everything else, because services might have our address, because they
 		// want to send stuff over the network, so if we keep them alive, they will keep us
 		// alive. This breaks that cycle.
 		//
-		self.services .clear();
+		self.services.clear();
 		self.responses.clear();
 	}
 }

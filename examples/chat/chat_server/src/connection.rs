@@ -1,12 +1,12 @@
 use crate::import::*;
 
+
 pub struct Connection
 {
 	// tx: UnboundedSender<ServerMsg> ,
-	pub peer_addr: SocketAddr,
-	pub msgs     : FramedRead <WsStream<WarpWebSocket>, Codec<ClientMsg, ServerMsg>>,
-	pub out      : FramedWrite<WsStream<WarpWebSocket>, Codec<ClientMsg, ServerMsg>>,
-
+	pub peer_addr: SocketAddr                                                          ,
+	pub msgs     : FramedRead < WsStream<WarpWebSocket>, Codec<ClientMsg, ServerMsg> > ,
+	pub out      : FramedWrite< WsStream<WarpWebSocket>, Codec<ClientMsg, ServerMsg> > ,
 }
 
 
@@ -21,11 +21,6 @@ impl Connection
 		let (mut tx, rx)    = unbounded();
 		let (out, mut msgs) = Framed::new( ws_stream, Codec::new() ).split();
 
-		Self
-		{
-			peer_addr,
-			out,
-			msgs,
-		}
+		Self { peer_addr, out, msgs }
 	}
 }

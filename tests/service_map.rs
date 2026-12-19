@@ -12,12 +12,15 @@
 
 mod common;
 
-use common::*                                  ;
-use common::import::{ *, assert_eq, assert_ne };
+use common         :: *                           ;
+use common::import :: { *, assert_eq, assert_ne } ;
+
+
 
 mod a
 {
 	use crate::*;
+
 
 	service_map!
 	(
@@ -35,9 +38,12 @@ mod a
 	);
 }
 
+
+
 mod b
 {
 	use crate::*;
+
 
 	service_map!
 	(
@@ -50,7 +56,7 @@ mod b
 
 // Verify that the same service, in a different namespace has different service id.
 //
-#[test]
+#[ test ]
 //
 fn sid_diff_for_diff_ns()
 {
@@ -60,7 +66,7 @@ fn sid_diff_for_diff_ns()
 
 // Verify that a different service, in the same namespace has different service id.
 //
-#[test]
+#[ test ]
 //
 fn sid_diff_for_diff_service()
 {
@@ -70,7 +76,7 @@ fn sid_diff_for_diff_service()
 
 // Verify that the same service in different servicemaps with the same namespace has identical sid
 //
-#[test]
+#[ test ]
 //
 fn sid_same_for_same_ns()
 {
@@ -80,7 +86,7 @@ fn sid_same_for_same_ns()
 
 // Test clone.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn clone()
 {
@@ -101,7 +107,7 @@ async fn clone()
 // would be programs written in other languages, because those would manually implement the wire protocol.
 // Thus if this changes, you should bump a breaking change version.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn debug()
 {
@@ -111,8 +117,8 @@ async fn debug()
 
 	let mut sm = remotes::Services::new();
 
-	sm.register_handler::<Add >( sum_addr.clone_box() );
-	sm.register_handler::<Show>( sum_addr.clone_box() );
+	sm.register_handler::< Add  >( sum_addr.clone_box() );
+	sm.register_handler::< Show >( sum_addr.clone_box() );
 
 	// All tests from the same file seem to run in the same process, so sometimes
 	// if the test for clone has run first, the ID will be 1.
@@ -120,15 +126,15 @@ async fn debug()
 	let id = sum_addr.id();
 
 	let txt = format!
-("remotes::Services
+	(
+		"remotes::Services
 {{
 	Add  - sid: 0x6440cfd17c374646 - handler: id({}), name(for_debug)
 	Sub  - sid: 0xfb47ad8f2083c565 - handler: none
 	Show - sid: 0xcdd3781867767588 - handler: id({}), name(for_debug)
 }}",
-&id,
-&id,
-);
+		&id, &id
+	);
 
 	assert_eq!( txt, format!( "{:?}", sm ) );
 }
@@ -137,7 +143,7 @@ async fn debug()
 
 // Test debug implementation of ServiceID
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn debug_service_id()
 {
@@ -149,5 +155,3 @@ async fn debug_service_id()
 
 	assert_eq!( "ServiceID: remotes::Add (0x6440cfd17c374646)", format!( "{:?}", Add::sid() ) );
 }
-
-

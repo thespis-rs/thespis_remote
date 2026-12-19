@@ -9,9 +9,10 @@ use crate::{ import::*, * };
 //
 pub(crate) struct Timeout
 {
-	pub (crate) cid: ConnID,
-	pub (crate) sid: ServiceID,
+	pub(crate) cid: ConnID    ,
+	pub(crate) sid: ServiceID ,
 }
+
 
 impl Message for Timeout
 {
@@ -30,11 +31,11 @@ impl<Wf: WireFormat + Send> Handler<Timeout> for Peer<Wf>
 
 		async move
 		{
-			if let Some( tx ) = self.responses.remove( &msg.cid )
+			if let Some(tx) = self.responses.remove( &msg.cid )
 			{
 				// If this fails, the receiver is already gone, so ignore the result.
 				//
-				let _ = tx.send( Err( ConnectionError::Timeout{ sid: msg.sid } ) );
+				let _ = tx.send( Err( ConnectionError::Timeout { sid: msg.sid } ) );
 			}
 
 		}.boxed()

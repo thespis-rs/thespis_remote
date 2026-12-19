@@ -1,4 +1,5 @@
-use crate::{ import::*, PeerErr, PeerErrCtx, ServiceID, CborWF, peer::Response } ;
+use crate::{ import::*, peer::Response, CborWF, PeerErr, PeerErrCtx, ServiceID };
+
 
 
 /// This interface is what the Peer type uses to deliver messages. An implementation is provided
@@ -15,8 +16,7 @@ pub trait ServiceMap<Wf = CborWF>: fmt::Debug + Send + Sync
 	//
 	fn send_service( &self, msg: Wf, ctx: PeerErrCtx )
 
-		-> Result< Pin<Box< dyn Future< Output=Result<Response<Wf>, PeerErr> > + Send >>, PeerErr >
-	;
+		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>;
 
 
 	/// Call a Service.
@@ -25,16 +25,14 @@ pub trait ServiceMap<Wf = CborWF>: fmt::Debug + Send + Sync
 	//
 	fn call_service( &self, msg: Wf, ctx: PeerErrCtx )
 
-		-> Result< Pin<Box< dyn Future< Output=Result<Response<Wf>, PeerErr> > + Send >>, PeerErr >
-	;
+		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>;
 
 
 	/// Get a list of all services provided by this service map.
 	//
 	// TODO: Find a way to avoid the heap allocation.
 	//
-	fn services( &self ) -> Box<dyn Iterator<Item = &ServiceID> + '_ >;
-
+	fn services( &self ) -> Box< dyn Iterator<Item = &ServiceID> + '_ >;
 
 
 	/// Whether the peer should apply backpressure for this service map. Generally true when locally processed

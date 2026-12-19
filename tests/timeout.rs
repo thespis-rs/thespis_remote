@@ -7,14 +7,19 @@ mod common;
 
 use
 {
-	common        :: { *, import::{ *, assert_eq }                             } ,
-	std           :: { time::Duration, sync::atomic::{ AtomicUsize, Ordering } } ,
-	futures_timer :: { Delay                                                   } ,
+	common        :: { import::{ *, assert_eq }, *                             } ,
+	futures_timer :: Delay                                                       ,
+	std           :: { sync::atomic::{ AtomicUsize, Ordering }, time::Duration } ,
 };
+
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
-#[ derive(Actor) ] struct Slow;
+
+#[ derive( Actor ) ]
+//
+struct Slow;
+
 
 impl Handler<Add> for Slow
 {
@@ -28,7 +33,6 @@ impl Handler<Add> for Slow
 }
 
 
-
 service_map!
 (
 	namespace  : timeouts    ;
@@ -40,13 +44,14 @@ service_map!
 
 // Test error returned by timeout.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn timeout()
 {
 	// flexi_logger::Logger::with_str( "trace" ).start().unwrap();
 
 	let (server, client) = Endpoint::pair( 64, 64 );
+
 
 	let peera = async move
 	{
@@ -60,11 +65,11 @@ async fn timeout()
 
 		// Register our handlers
 		//
-		sm.register_handler::<Add >( addr_handler.clone_box() );
+		sm.register_handler::<Add>( addr_handler.clone_box() );
 
 		// get a framed connection
 		//
-		let (_, _, handle) = peer_listen( server, Arc::new( sm ), AsyncStd, "peera" ).await;
+		let (_, _, handle) = peer_listen( server, Arc::new(sm), AsyncStd, "peera" ).await;
 
 		handle.await;
 
@@ -76,19 +81,21 @@ async fn timeout()
 	{
 		let name = "timeout client";
 
+
 		// create peer with stream/sink + service map
 		//
-		let (mut peer, peer_mb, mut peera) = CborWF::create_peer( name, client, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
+		let (mut peer, peer_mb, mut peera) =
+
+			CborWF::create_peer( name, client, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
 
 
 		// This is the relevant line for this test!
 		//
-		peer.set_timeout( Duration::from_millis( 10 ) );
-
+		peer.set_timeout( Duration::from_millis(10) );
 
 		debug!( "start mailbox for [{}] in peerb", name );
 
-		AsyncStd.spawn( peer_mb.start(peer).map(|_|()) ).expect( "Start mailbox of Peer" );
+		AsyncStd.spawn( peer_mb.start( peer ).map( |_| () ) ).expect( "Start mailbox of Peer" );
 
 		// Call the service and receive the response
 		//
@@ -96,10 +103,14 @@ async fn timeout()
 
 		let resp = remote_addr.call( Add(1) ).await;
 
-		assert!(matches!( resp, Err(PeerErr::Timeout{..}) ));
-		assert_eq!( COUNTER.load( Ordering::SeqCst ), 0 );
+		assert!( matches!( resp, Err( PeerErr::Timeout { .. } ) ) );
+		assert_eq!( COUNTER.load(Ordering::SeqCst), 0 );
 
-		peera.send( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to peera" );
+		peera
+
+			.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to peera" );
 	};
 
 
@@ -108,4 +119,3 @@ async fn timeout()
 	//
 	join( peera, peerb ).await;
 }
-

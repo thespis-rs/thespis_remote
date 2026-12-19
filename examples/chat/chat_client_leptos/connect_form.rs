@@ -1,26 +1,28 @@
-use crate :: { import::*, * };
+use crate::{ import::*, * };
+
 
 const WS_URL         : &str = "ws://127.0.0.1:3012";
 const ERR_NICK_LENGTH: &str = "The nick name is invalid. It must be between 1 and 15 word characters.";
 const ERR_NICK_IN_USE: &str = "The nick name is already in use. Please choose another.";
 
 
-#[component]
+#[ component ]
+//
 pub fn ConnectFormDom
 (
-	cx   : Scope                    ,
-	addr : Addr<ConnectForm>        ,
-	nick : ReadSignal<&'static str> ,
-	url  : ReadSignal<&'static str> ,
-	error: ReadSignal<&'static str> ,
-
-) -> impl IntoView
+	cx   : Scope                      ,
+	addr : Addr      <  ConnectForm > ,
+	nick : ReadSignal< &'static str > ,
+	url  : ReadSignal< &'static str > ,
+	error: ReadSignal< &'static str > ,
+)
+	-> impl IntoView
 {
 	let addr1 = addr.clone();
 	let addr2 = addr.clone();
 
-	let on_submit = move |e| connect_submit(e, addr1.clone());
-	let on_reset  = move |e| connect_reset (e, addr2.clone());
+	let on_submit = move |e| connect_submit( e, addr1.clone() );
+	let on_reset  = move |e| connect_reset( e, addr2.clone() );
 
 	let error_display = move || if error.get() == "" { "none" } else { "block" };
 
@@ -63,40 +65,45 @@ pub fn ConnectFormDom
 }
 
 
-fn connect_submit(e: web_sys::SubmitEvent, mut conn_form: Addr<ConnectForm> )
+
+fn connect_submit( e: web_sys::SubmitEvent, mut conn_form: Addr<ConnectForm> )
 {
-	Bindgen.spawn_local( async move
-	{
-		e.prevent_default();
+	Bindgen
 
-		conn_form.send(ConnSubmitEvt).await.expect_throw( "send ConnSubmitEvt" );
+		.spawn_local( async move
+		{
+			e.prevent_default();
 
-	}).expect_throw( "spawn send ConnSubmitEvt" );
+			conn_form.send( ConnSubmitEvt ).await.expect_throw( "send ConnSubmitEvt" );
+		})
+		.expect_throw( "spawn send ConnSubmitEvt" );
 }
 
 
-fn connect_reset(e: Event, mut conn_form: Addr<ConnectForm> )
+fn connect_reset( e: Event, mut conn_form: Addr<ConnectForm> )
 {
-	Bindgen.spawn_local( async move
-	{
-		e.prevent_default();
+	Bindgen
 
-		conn_form.send(ConnResetEvt).await.expect_throw( "send ConnResetEvt" );
+		.spawn_local( async move
+		{
+			e.prevent_default();
 
-	}).expect_throw( "spawn send ConnResetEvt" );
+			conn_form.send( ConnResetEvt ).await.expect_throw( "send ConnResetEvt" );
+		})
+		.expect_throw( "spawn send ConnResetEvt" );
 }
-
 
 
 #[ derive( Actor ) ]
 //
 pub struct ConnectForm
 {
-	app      : Addr< App >               ,
-	set_nick : WriteSignal<&'static str> ,
-	set_url  : WriteSignal<&'static str> ,
-	set_error: WriteSignal<&'static str> ,
+	app      : Addr       <  App         > ,
+	set_nick : WriteSignal< &'static str > ,
+	set_url  : WriteSignal< &'static str > ,
+	set_error: WriteSignal< &'static str > ,
 }
+
 
 
 impl ConnectForm
@@ -105,48 +112,46 @@ impl ConnectForm
 	{
 		let cx = CX.with( |cx| *cx.get().expect_throw( "cx to be created" ) );
 
-		let (nick, set_nick) = create_signal( cx, random_name() );
-		let (url, set_url) = create_signal( cx, "ws://127.0.0.1:3012" );
-		let (error, set_error) = create_signal( cx, "" );
+		let (nick, set_nick)   = create_signal( cx, random_name()         ) ;
+		let (url, set_url)     = create_signal( cx, "ws://127.0.0.1:3012" ) ;
+		let (error, set_error) = create_signal( cx, ""                    ) ;
 
-		mount_to_global( get_id( "page_login" ), Operation::Append, move |cx|
+		mount_to_global( get_id("page_login"), Operation::Append, move |cx|
 		{
 			view! { cx, <ConnectFormDom addr=self_addr nick=nick url=url error=error /> }
 		});
 
-		Self
-		{
-			app      ,
-			set_nick ,
-			set_url  ,
-			set_error,
-		}
+		Self { app, set_nick, set_url, set_error }
 	}
+
 
 
 	// TODO validate something
 	//
-	fn validate_connect_form() -> Result< (String, String), () >
+	fn validate_connect_form() -> Result<(String, String), ()>
 	{
-		let nick_field: HtmlInputElement = get_id( "connect_nick" ).unchecked_into();
-		let url_field : HtmlInputElement = get_id( "connect_url"  ).unchecked_into();
+		let nick_field: HtmlInputElement = get_id( "connect_nick" ).unchecked_into() ;
+		let url_field : HtmlInputElement = get_id( "connect_url"  ).unchecked_into() ;
 
 		let nick = nick_field.value();
-		let url  = url_field .value();
+		let url  = url_field.value();
 
-		Ok((nick, url))
+		Ok( (nick, url) )
 	}
 }
 
 
+#[ derive( Message ) ]
+//
+pub struct ConnSubmitEvt;
 
-#[ derive(Message) ] pub struct ConnSubmitEvt;
 
-impl Handler< ConnSubmitEvt > for ConnectForm
+impl Handler<ConnSubmitEvt> for ConnectForm
 {
-	#[async_fn_nosend] fn handle_local( &mut self, _msg: ConnSubmitEvt )
+	#[ async_fn_nosend ] fn handle_local( &mut self, _msg: ConnSubmitEvt )
 	{
 		info!( "Connect button clicked" );
+
 
 		// validate form
 		//
@@ -166,9 +171,9 @@ impl Handler< ConnSubmitEvt > for ConnectForm
 
 		let (ws, wsio) = match WsMeta::connect( url, None ).await
 		{
-			Ok(conn) => conn,
+			Ok( conn ) => conn,
 
-			Err(e)   =>
+			Err(e) =>
 			{
 				// report error to the user
 				//
@@ -176,6 +181,7 @@ impl Handler< ConnSubmitEvt > for ConnectForm
 				panic!( "{}", e );
 			}
 		};
+
 
 		let (mut peer, peer_mb, peer_addr) = CborWF::create_peer
 		(
@@ -186,7 +192,9 @@ impl Handler< ConnSubmitEvt > for ConnectForm
 			Bindgen,
 			None,
 			None,
+
 		).expect_throw( "create server peer" );
+
 
 		let mut server_addr = server_map::RemoteAddr::new( peer_addr.clone() );
 
@@ -196,40 +204,42 @@ impl Handler< ConnSubmitEvt > for ConnectForm
 		//
 		let mut sm = client_map::Services::new();
 
-
 		// Register our handlers.
 		// We just let the App actor handle messages coming in from the server.
 		//
-		sm.register_handler::< ServerMsg >( self.app.clone_box() );
+		sm.register_handler::<ServerMsg>( self.app.clone_box() );
 
 		// register service map with peer
 		// This tells this peer to expose all these services over this connection.
 		//
-		peer.register_services( Arc::new( sm ) );
+		peer.register_services( Arc::new(sm) );
 
-
-
-		Bindgen.spawn_local( peer_mb.start_local( peer ).map(|_|()) ).expect_throw("spawn server peer");
+		Bindgen.spawn_local( peer_mb.start_local( peer ).map( |_| () ) ).expect_throw( "spawn server peer" );
 
 		debug!( "Trying to join" );
 
 		// Ask the server to join
 		// TODO: fix the expect
 		//
-		match server_addr.call( Join{ nick } ).await.expect_throw( "contact server" )
+		match server_addr.call( Join { nick } ).await.expect_throw( "contact server" )
 		{
 			Ok( welcome ) =>
 			{
-				get_id( "page_login" ).style().set_property( "display", "none" ).expect_throw( "set login page display none" );
-				get_id( "page_chat" ).style().set_property( "display", "grid" ).expect_throw( "set chat page display grid" );
+				get_id( "page_login" )
 
-				let connection = Connected
-				{
-					peer_addr   ,
-					server_addr ,
-					welcome     ,
-					ws          ,
-				};
+					.style()
+					.set_property( "display", "none" )
+					.expect_throw( "set login page display none" );
+
+
+				get_id( "page_chat" )
+
+					.style()
+					.set_property( "display", "grid" )
+					.expect_throw( "set chat page display grid" );
+
+
+				let connection = Connected { peer_addr, server_addr, welcome, ws };
 
 				self.app.call( connection ).await.expect_throw( "call" );
 			}
@@ -240,10 +250,10 @@ impl Handler< ConnSubmitEvt > for ConnectForm
 
 				match e.kind()
 				{
-					ChatErrKind::NickInvalid => self.set_error.set( ERR_NICK_LENGTH ),
-					ChatErrKind::NickInuse   => self.set_error.set( ERR_NICK_IN_USE ),
+					ChatErrKind::NickInvalid => self.set_error.set( ERR_NICK_LENGTH ) ,
+					ChatErrKind::NickInuse   => self.set_error.set( ERR_NICK_IN_USE ) ,
 
-					_ => unreachable!( "Unknown ChatErrKind" ),
+					_ => unreachable!( "Unknown ChatErrKind" )
 				}
 			}
 		};
@@ -251,15 +261,17 @@ impl Handler< ConnSubmitEvt > for ConnectForm
 }
 
 
+#[ derive( Message ) ]
+//
+pub struct ConnResetEvt;
 
-#[ derive(Message) ] pub struct ConnResetEvt;
 
-impl Handler< ConnResetEvt > for ConnectForm
+impl Handler<ConnResetEvt> for ConnectForm
 {
-	#[async_fn_nosend] fn handle_local( &mut self, _msg: ConnResetEvt )
+	#[ async_fn_nosend ] fn handle_local( &mut self, _msg: ConnResetEvt )
 	{
-		self.set_nick .set( random_name() );
-		self.set_url  .set( WS_URL        );
-		self.set_error.set( ""            );
+		self.set_nick.set( random_name() );
+		self.set_url.set( WS_URL );
+		self.set_error.set("");
 	}
 }

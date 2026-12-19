@@ -1,26 +1,24 @@
 use crate::{ import::*, User };
 
+
 #[ derive( Actor ) ]
 //
 pub struct Server
 {
-	users: HashMap< usize, UserData >
+	users: HashMap<usize, UserData>,
 }
 
 
 
 impl Server
 {
-	const WELCOME : &'static str = "Welcome to the thespis Chat Server!" ;
+	const WELCOME: &'static str = "Welcome to the thespis Chat Server!";
+
 
 	pub fn new() -> Self
 	{
-		Server
-		{
-			users: HashMap::new(),
-		}
+		Server { users: HashMap::new() }
 	}
-
 
 
 	async fn broadcast( &mut self, msg: ServerMsg )
@@ -28,26 +26,29 @@ impl Server
 		for user in self.users.values_mut()
 		{
 			user.peer_addr.send( msg.clone() ).await.expect( "broadcast" );
-		};
+		}
 	}
+
 
 
 	fn validate_nick( &self, new: &str, old: Option<&str> ) -> Result<(), ChatErr>
 	{
 		// Check whether it's unchanged
 		//
-		if let Some(o) = old {
-		if o == new
+		if let Some(o) = old
 		{
-			return Err( ChatErrKind::NickUnchanged.into() );
-		}}
+			if o == new
+			{
+				return Err( ChatErrKind::NickUnchanged.into() );
+			}
+		}
 
 
 		// Check whether it's not already in use
 		//
 		if self.users.values().any( |c| c.nick == new )
 		{
-			return Err( ChatErrKind::NickInuse.into() )
+			return Err( ChatErrKind::NickInuse.into() );
 		}
 
 
@@ -55,10 +56,11 @@ impl Server
 		//
 		let nickre = Regex::new( r"^\w{1,15}$" ).unwrap();
 
-		if !nickre.is_match( new )
+
+		if !nickre.is_match(new)
 		{
 			error!( "Invalid nick: '{}'", new );
-			return Err( ChatErrKind::NickInvalid.into() )
+			return Err( ChatErrKind::NickInvalid.into() );
 		}
 
 
@@ -70,20 +72,25 @@ impl Server
 }
 
 
+
 pub struct UserData
 {
-	pub nick     : String                                       ,
-	pub addr     : Addr<User>                                   ,
-	pub peer_addr: client_map::RemoteAddr,
-
+	pub nick     : String                 ,
+	pub addr     : Addr<User>             ,
+	pub peer_addr: client_map::RemoteAddr ,
 }
 
-impl Message for UserData { type Return = Result<Welcome, ChatErr>; }
 
-
-impl Handler< UserData > for Server
+impl Message for UserData
 {
-	#[async_fn] fn handle( &mut self, new_user: UserData ) -> Result<Welcome, ChatErr>
+	type Return = Result<Welcome, ChatErr>;
+}
+
+
+
+impl Handler<UserData> for Server
+{
+	#[ async_fn ] fn handle( &mut self, new_user: UserData ) -> Result<Welcome, ChatErr>
 	{
 		let validate = self.validate_nick( &new_user.nick, None );
 
@@ -95,25 +102,28 @@ impl Handler< UserData > for Server
 
 				let joined = ServerMsg::UserJoined
 				{
-					sid : id,
-					nick: new_user.nick.clone(),
-					time: Utc::now().timestamp(),
+					sid : id                     ,
+					nick: new_user.nick.clone()  ,
+					time: Utc::now().timestamp() ,
 				};
 
 				self.broadcast( joined ).await;
 
-
-				let user_data = UserData{ addr: new_user.addr, nick: new_user.nick, peer_addr: new_user.peer_addr };
+				let user_data = UserData
+				{
+					addr     : new_user.addr      ,
+					nick     : new_user.nick      ,
+					peer_addr: new_user.peer_addr ,
+				};
 
 				let opt = self.users.insert( id, user_data );
 
-
 				let welcome = Welcome
 				{
-					sid  : id,
-					txt  : Self::WELCOME.to_string(),
-					users: self.users.values().map( |ud| (ud.addr.id(), ud.nick.clone()) ).collect(),
-					time : Utc::now().timestamp(),
+					sid  : id                        ,
+					txt  : Self::WELCOME.to_string() ,
+					users: self.users.values().map( |ud| ( ud.addr.id(), ud.nick.clone() ) ).collect() ,
+					time : Utc::now().timestamp()                                                      ,
 				};
 
 				// A connection shouldn't try to create 2 users, so we verify it didn't exist yet,
@@ -124,33 +134,33 @@ impl Handler< UserData > for Server
 				Ok( welcome )
 			}
 
-			Err(e) =>
-			{
-				Err( e )
-			}
+			Err(e) => Err(e)
 		}
 	}
 }
 
 
 
-
 pub struct ChangeNick
 {
-	pub sid : usize ,
-	pub nick: String,
+	pub sid : usize  ,
+	pub nick: String ,
 }
 
 
-impl Message for ChangeNick { type Return = Result<(), ChatErr>; }
+impl Message for ChangeNick
+{
+	type Return = Result<(), ChatErr>;
+}
 
 
-impl Handler< ChangeNick > for Server
+
+impl Handler<ChangeNick> for Server
 {
 	fn handle( &mut self, change_nick: ChangeNick ) -> Return< Result<(), ChatErr> > { Box::pin( async move
 	{
 		let mut user_data = self.users.remove( &change_nick.sid ).expect( "join first" );
-		let validate = self.validate_nick( &change_nick.nick, Some( &user_data.nick.clone() ) );
+		let validate      = self.validate_nick( &change_nick.nick, Some( &user_data.nick.clone() ) );
 
 		match validate
 		{
@@ -158,9 +168,9 @@ impl Handler< ChangeNick > for Server
 			{
 				let changed = ServerMsg::NickChanged
 				{
-					sid : change_nick.sid,
-					nick: change_nick.nick.clone(),
-					time: Utc::now().timestamp(),
+					sid : change_nick.sid          ,
+					nick: change_nick.nick.clone() ,
+					time: Utc::now().timestamp()   ,
 				};
 
 				user_data.nick = change_nick.nick;
@@ -176,27 +186,28 @@ impl Handler< ChangeNick > for Server
 			{
 				self.users.insert( change_nick.sid, user_data );
 
-				Err( e )
+				Err(e)
 			}
 		}
-
 	})}
 }
 
 
 
-
 pub struct ChatMsgIn
 {
-	pub sid: usize ,
-	pub txt: String,
+	pub sid: usize  ,
+	pub txt: String ,
 }
 
 
-impl Message for ChatMsgIn { type Return = (); }
+impl Message for ChatMsgIn
+{
+	type Return = ();
+}
 
 
-impl Handler< ChatMsgIn > for Server
+impl Handler<ChatMsgIn> for Server
 {
 	fn handle( &mut self, msg: ChatMsgIn ) -> Return<()> { Box::pin( async move
 	{
@@ -208,7 +219,6 @@ impl Handler< ChatMsgIn > for Server
 		};
 
 		self.broadcast( smsg ).await;
-
 	})}
 }
 
@@ -216,10 +226,14 @@ impl Handler< ChatMsgIn > for Server
 pub struct ConnectionClosed( pub usize );
 
 
-impl Message for ConnectionClosed { type Return = (); }
+impl Message for ConnectionClosed
+{
+	type Return = ();
+}
 
 
-impl Handler< ConnectionClosed > for Server
+
+impl Handler<ConnectionClosed> for Server
 {
 	fn handle( &mut self, msg: ConnectionClosed ) -> Return<()> { Box::pin( async move
 	{

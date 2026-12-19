@@ -14,47 +14,43 @@
 //!
 use
 {
-	pretty_assertions :: { assert_eq                                 } ,
 	crate             :: { import::*, *                              } ,
 	futures           :: { join, task::{ LocalSpawn, LocalSpawnExt } } ,
-	futures_ringbuf   :: { Endpoint, Dictator, Sketchy               } ,
+	futures_ringbuf   :: { Dictator, Endpoint, Sketchy               } ,
+	pretty_assertions :: assert_eq                                     ,
 };
-
 
 
 /// Represents something that behaves like a TCP connection.
 //
-pub trait MockConnection : AsyncRead + AsyncWrite + Send + Unpin {}
+pub trait MockConnection: AsyncRead + AsyncWrite + Send + Unpin {}
 
-impl<T> MockConnection for T
 
-	where T: AsyncRead + AsyncWrite + Send + Unpin
-
-{}
-
+impl<T> MockConnection for T where T: AsyncRead + AsyncWrite + Send + Unpin {}
 
 
 /// This suite holds a set of tests you can run on your wire format implementation to verify compliance.
 //
-#[ derive( Debug) ]
+#[ derive( Debug ) ]
 //
 pub struct TestSuite<Wf, Si, St>
 
-	where Wf: WireFormat                       ,
-	      Si: Sink<Wf, Error=WireErr> + Send   ,
-	      St: Stream<Item=Result<Wf, WireErr>> ,
+	where Wf: WireFormat                           ,
+	      Si: Sink<Wf, Error = WireErr> + Send     ,
+	      St: Stream< Item = Result<Wf, WireErr> > ,
 
 {
-	 factory: fn( transport: Box<dyn MockConnection>, max_size: usize ) -> (Si, St) ,
-	_phantom: PhantomData<Wf>                                                       ,
+	factory : fn(transport: Box<dyn MockConnection>, max_size: usize) -> (Si, St) ,
+	_phantom: PhantomData<Wf>                                                     ,
 }
+
 
 
 impl<Wf, Si, St> TestSuite<Wf, Si, St>
 
-	where Wf: WireFormat                                       ,
-	      Si: Sink<Wf, Error=WireErr> + Send + 'static + Unpin ,
-	      St: Stream<Item=Result<Wf, WireErr>> + Unpin         ,
+	where Wf: WireFormat                                         ,
+	      Si: Sink<Wf, Error = WireErr> + Send + 'static + Unpin ,
+	      St: Stream< Item = Result<Wf, WireErr> > + Unpin       ,
 
 {
 	/// Create a new test suite with the given function pointer that will frame the connection.
@@ -65,10 +61,11 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 	/// The max_size is the maximum allowed size per message that your codec should accept, anything bigger should return
 	/// [WireErr::MessageSizeExceeded].
 	//
-	pub fn new( factory: fn( transport: Box<dyn MockConnection>, max_size: usize ) -> (Si, St) ) -> Self
+	pub fn new( factory: fn(transport: Box<dyn MockConnection>, max_size: usize) -> (Si, St) ) -> Self
 	{
 		Self { factory, _phantom: PhantomData }
 	}
+
 
 	/// Run all tests.
 	//
@@ -80,28 +77,29 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 	}
 
 
+
 	/// Send an entire message at once.
 	//
 	pub async fn send_all( &self )
 	{
 		let (trans_a, trans_b) = Endpoint::pair( 64, 64 );
-		let (mut sink_a, _  )  = (self.factory)( Box::new(trans_a), 64 );
+		let (mut sink_a, _)    = (self.factory)( Box::new(trans_a), 64 );
 		let (_, mut stream_b)  = (self.factory)( Box::new(trans_b), 64 );
 
-		let sid = ServiceID::from_seed( &[1, 2, 3 ] );
+		let sid = ServiceID::from_seed( &[1, 2, 3] );
 		let cid = ConnID::random();
 		let msg = "message".as_bytes();
 
 		let mut wf = Wf::default();
-		wf.set_sid( sid );
-		wf.set_cid( cid );
-		wf.write_all( msg ).expect( "be able to write serialized message" );
+		wf.set_sid(sid);
+		wf.set_cid(cid);
+		wf.write_all(msg).expect( "be able to write serialized message" );
 
 		let wf2 = wf.clone();
 
-		sink_a.send( wf2 ).await.expect( "send on sink" );
+		sink_a.send(wf2).await.expect( "send on sink" );
 
-		let received = stream_b.next().await.expect( "receive on stream" ).expect( "no WireErr");
+		let received = stream_b.next().await.expect( "receive on stream" ).expect( "no WireErr" );
 
 		assert_eq!( received.len(), wf.len() );
 		assert_eq!( received.sid(), wf.sid() );
@@ -113,6 +111,7 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 	}
 
 
+
 	/// This is a transport layer that can only send 4 bytes at a time, causing messages
 	/// to be sent in chunks.
 	//
@@ -122,27 +121,31 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 
 		let (trans_a, trans_b) = Endpoint::pair( 4, 4 );
 
-		let (mut sink_a, _  ) = (self.factory)( Box::new(trans_a), 64 );
+		let (mut sink_a, _)   = (self.factory)( Box::new(trans_a), 64 );
 		let (_, mut stream_b) = (self.factory)( Box::new(trans_b), 64 );
 
-		let sid = ServiceID::from_seed( &[1, 2, 3 ] );
+		let sid = ServiceID::from_seed( &[1, 2, 3] );
 		let cid = ConnID::random();
 		let msg = "message".as_bytes();
 
 		let mut wf = Wf::default();
-		wf.set_sid( sid );
-		wf.set_cid( cid );
-		wf.write_all( msg ).expect( "be able to write serialized message" );
+		wf.set_sid(sid);
+		wf.set_cid(cid);
+		wf.write_all(msg).expect( "be able to write serialized message" );
 
 		let wf2 = wf.clone();
 
 		debug!( "send_chunked: spawning sender" );
 
-		exec.spawn_local( async move
-		{
-			sink_a.send( wf2 ).await.expect( "send on sink" );
 
-		}).expect( "spawn");
+		exec
+
+			.spawn_local( async move
+			{
+				sink_a.send(wf2).await.expect( "send on sink" );
+			})
+			.expect( "spawn" );
+
 
 		debug!( "send_chunked: waiting for stream" );
 
@@ -158,6 +161,7 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 	}
 
 
+
 	/// Create a flaky connection that will sometimes return pending.
 	//
 	pub async fn read_pending( &self )
@@ -170,38 +174,34 @@ impl<Wf, Si, St> TestSuite<Wf, Si, St>
 			// let seed = 9493852723399469118;
 
 			let (trans_a, trans_b) = Endpoint::pair( 64, 64 );
-			let trans_b = Sketchy::new( trans_b, seed );
+			let trans_b            = Sketchy::new( trans_b, seed );
 
-			let (mut sink_a, _  ) = (self.factory)( Box::new(trans_a), 64 );
+			let (mut sink_a, _)   = (self.factory)( Box::new(trans_a), 64 );
 			let (_, mut stream_b) = (self.factory)( Box::new(trans_b), 64 );
 
-			let sid = ServiceID::from_seed( &[1, 2, 3 ] );
+			let sid = ServiceID::from_seed( &[1, 2, 3] );
 			let cid = ConnID::random();
 			let msg = "message".as_bytes();
 
 			let mut wf = Wf::default();
-			wf.set_sid( sid );
-			wf.set_cid( cid );
-			wf.write_all( msg ).expect( "be able to write serialized message" );
+			wf.set_sid(sid);
+			wf.set_cid(cid);
+			wf.write_all(msg).expect( "be able to write serialized message" );
 
 			let wf2 = wf.clone();
 
-			let (send, received) = join!
-			(
-				sink_a.send( wf2 ),
-				stream_b.next(),
-			);
+			let (send, received) = join!( sink_a.send(wf2), stream_b.next(), );
 
 			let received = received.expect( "some" ).expect( "no_error" );
 
 			assert!( send.is_ok() );
 			assert_eq!( received.len(), wf.len() );
 			assert_eq!( received.sid(), wf.sid() );
-			assert_eq!( received.sid(), sid      );
+			assert_eq!( received.sid(), sid );
 			assert_eq!( received.cid(), wf.cid() );
-			assert_eq!( received.cid(), cid      );
+			assert_eq!( received.cid(), cid );
 			assert_eq!( received.msg(), wf.msg() );
-			assert_eq!( received.msg(), msg      );
+			assert_eq!( received.msg(), msg );
 		}
 	}
 }

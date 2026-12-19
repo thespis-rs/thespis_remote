@@ -1,23 +1,23 @@
 use
 {
-	crate     :: { import::*, CborWF, WireErr, cbor_wf::{ LEN_LEN, LEN_HEADER }  } ,
-	byteorder :: { ReadBytesExt, LittleEndian  } ,
-	std       :: { io::{ Write, Cursor }       } ,
+	byteorder :: { LittleEndian, ReadBytesExt                                   } ,
+	crate     :: { import::*, cbor_wf::{ LEN_HEADER, LEN_LEN }, CborWF, WireErr } ,
+	std::io   :: { Cursor, Write                                                } ,
 };
-
 
 
 /// Decoder that does not heap allocate.
 //
-#[ derive(Debug) ]
+#[ derive( Debug ) ]
 //
 pub struct DecoderNoHeap<T>
 {
-	byte_stream : T                         ,
-	in_progress : Option< Cursor<Vec<u8>> > ,
-	closed      : bool                      ,
-	max_size    : usize                     ,
+	byte_stream: T                         ,
+	in_progress: Option<Cursor< Vec<u8> >> ,
+	closed     : bool                      ,
+	max_size   : usize                     ,
 }
+
 
 
 impl<T> DecoderNoHeap<T>
@@ -28,19 +28,17 @@ impl<T> DecoderNoHeap<T>
 	{
 		Self
 		{
-			byte_stream         ,
-			max_size            ,
-			in_progress : None  ,
-			closed      : false ,
+			byte_stream        ,
+			max_size           ,
+			in_progress: None  ,
+			closed     : false ,
 		}
 	}
 }
 
 
 
-impl<T> Stream for DecoderNoHeap<T>
-
-	where T: AsyncRead + Unpin
+impl<T> Stream for DecoderNoHeap<T> where T: AsyncRead + Unpin
 {
 	type Item = Result<CborWF, WireErr>;
 
@@ -51,12 +49,12 @@ impl<T> Stream for DecoderNoHeap<T>
 	{
 		if self.closed
 		{
-			debug!("DecoderNoHeap::poll_next, returning None" );
+			debug!( "DecoderNoHeap::poll_next, returning None" );
 			return Poll::Ready( None );
 		}
 
 
-		let mut in_progress = self.in_progress.take().unwrap_or_else( || Cursor::new( vec![0u8;LEN_LEN] ) );
+		let mut in_progress = self.in_progress.take().unwrap_or_else( || Cursor::new( vec![0u8; LEN_LEN] ) );
 
 		loop
 		{
@@ -79,13 +77,11 @@ impl<T> Stream for DecoderNoHeap<T>
 							return Poll::Pending;
 						}
 
-
-						Poll::Ready(Ok( read )) =>
+						Poll::Ready( Ok(read) ) =>
 						{
 							in_progress.set_position( in_progress.position() + read as u64 );
 							continue;
 						}
-
 
 						Poll::Ready( Err(e) ) =>
 						{
@@ -93,19 +89,21 @@ impl<T> Stream for DecoderNoHeap<T>
 							//
 							self.closed = true;
 
-							return Some(Err( WireErr::from(e) )).into();
+							return Some( Err( WireErr::from(e) ) ).into();
 						}
 					}
 				}
 
-
 				// We read the length u64, we can now try to read the rest of the message in an exactly sized buffer.
 				//
-				pos if  pos == LEN_LEN  &&  in_progress.get_ref().len() == LEN_LEN  =>
+				pos if pos == LEN_LEN && in_progress.get_ref().len() == LEN_LEN =>
 				{
 					// TODO: this can truncate.
 					//
-					let len: usize = in_progress.get_ref()[ 0..LEN_LEN ].as_ref().read_u64::<LittleEndian>().unwrap().try_into().unwrap();
+					let len: usize =
+
+						in_progress.get_ref()[0..LEN_LEN].as_ref().read_u64::<LittleEndian>().unwrap().try_into().unwrap();
+
 
 					if len > self.max_size
 					{
@@ -116,8 +114,9 @@ impl<T> Stream for DecoderNoHeap<T>
 							context : "CborWF Decoder".to_string() ,
 						};
 
-						return Poll::Ready( Some(Err( err )) );
+						return Poll::Ready( Some( Err(err) ) );
 					}
+
 
 					// if we havent allocated to buffer yet on a previous run:
 					//
@@ -128,7 +127,7 @@ impl<T> Stream for DecoderNoHeap<T>
 					// Create a zeroed buffer of the size of the entire message.
 					// TODO: check the perf difference with an unzeroed buffer.
 					//
-					let mut tmp = io::Cursor::new( vec![0u8;len] );
+					let mut tmp = io::Cursor::new( vec![0u8; len] );
 
 					// put the length in the new buffer.
 					//
@@ -139,15 +138,14 @@ impl<T> Stream for DecoderNoHeap<T>
 					continue;
 				}
 
-
 				// We read a partial message.
 				//
 				pos =>
 				{
-					let len     = in_progress.get_ref()[ 0..LEN_LEN ].as_ref().read_u64::<LittleEndian>().unwrap() as usize;
+					let len     = in_progress.get_ref()[0..LEN_LEN].as_ref().read_u64::<LittleEndian>().unwrap() as usize;
 					let to_read = len - pos;
 
-					match Pin::new( &mut self.byte_stream ).poll_read( cx, &mut in_progress.get_mut()[ pos..len ] )
+					match Pin::new( &mut self.byte_stream ).poll_read( cx, &mut in_progress.get_mut()[pos..len] )
 					{
 						Poll::Pending =>
 						{
@@ -155,7 +153,7 @@ impl<T> Stream for DecoderNoHeap<T>
 							return Poll::Pending;
 						}
 
-						Poll::Ready(Ok( read )) if read < to_read =>
+						Poll::Ready( Ok(read) ) if read < to_read =>
 						{
 							in_progress.set_position( (pos + read) as u64 );
 							continue;
@@ -163,17 +161,17 @@ impl<T> Stream for DecoderNoHeap<T>
 
 						// We have a full item.
 						//
-						Poll::Ready(Ok( read )) if read == to_read =>
+						Poll::Ready( Ok(read) ) if read == to_read =>
 						{
 							in_progress.set_position( in_progress.position() + read as u64 );
 							debug_assert_eq!( len as u64, in_progress.position() );
 
 							let thes_wf = CborWF::try_from( in_progress.into_inner() )?;
 
-							return Poll::Ready( Some(Ok( thes_wf )) );
+							return Poll::Ready( Some( Ok(thes_wf) ) );
 						}
 
-						_ => unreachable!( "read more bytes than buffer size" ),
+						_ => unreachable!( "read more bytes than buffer size" )
 					}
 				}
 			}

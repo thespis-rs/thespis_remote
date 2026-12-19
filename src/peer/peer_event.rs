@@ -1,4 +1,4 @@
-use crate::{ PeerErr, ConnectionError };
+use crate::{ ConnectionError, PeerErr };
 
 
 /// Events that can happen during the lifecycle of the peer. Use the [`observe`] method to subscribe to events.
@@ -8,8 +8,7 @@ use crate::{ PeerErr, ConnectionError };
 /// over this peer after these events.
 //
 #[ derive( Debug, Clone, PartialEq, Eq ) ]
-//
-#[ allow(variant_size_differences) ]
+#[ allow( variant_size_differences ) ]
 //
 pub enum PeerEvent
 {
@@ -23,7 +22,7 @@ pub enum PeerEvent
 
 	/// A remote endpoint to which we relayed messages is no longer reachable.
 	//
-	RelayDisappeared(usize),
+	RelayDisappeared( usize ),
 
 	/// An error happened while handling messages on the connection. These are
 	/// generally errors that cannot be bubbled up because they are triggered when
@@ -37,4 +36,3 @@ pub enum PeerEvent
 	//
 	RemoteError( ConnectionError ),
 }
-

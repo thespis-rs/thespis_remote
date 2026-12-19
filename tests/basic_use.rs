@@ -6,13 +6,14 @@
 //
 mod common;
 
-use common::*                       ;
-use common::import::{ *, assert_eq };
+use common         :: *                ;
+use common::import :: { *, assert_eq } ;
+
 
 
 // Test basic remote funcionality. Test intertwined sends and calls.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn basic_remote()
 {
@@ -46,7 +47,13 @@ async fn basic_remote()
 		assert_eq!( Ok(()), addr.call( Add(5) ).await );
 		assert_eq!( Ok(10), addr.call( Show   ).await );
 
-		peer_addr.send( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to peera" );
+
+		peer_addr
+
+			.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to peera" );
+
 
 		debug!( "end of peerb" );
 	};
@@ -60,16 +67,15 @@ async fn basic_remote()
 
 
 
-
 #[ derive( Actor ) ]
 //
 pub struct Parallel
 {
-	pub sum: Box< dyn Address<Show, Error=PeerErr> >,
+	pub sum: Box< dyn Address<Show, Error = PeerErr> >,
 }
 
 
-impl Handler< Show > for Parallel
+impl Handler<Show> for Parallel
 {
 	fn handle( &mut self, _: Show ) -> Return<i64> { Box::pin( async move
 	{
@@ -87,41 +93,49 @@ service_map!
 
 
 
-
 // Test correct async behavior. Verify that a peer can continue to
 // send/receive while waiting for the response to a call.
 //
 // TODO: the spawning is now in service map and relaymap, so we actually
 // should also test that they process requests concurrently.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn parallel()
 {
 	let (server, client) = Endpoint::pair( 64, 64 );
 
+
 	let peera = async move
 	{
 		// create peer with stream/sink
 		//
-		let (mut peer, peer_mb, peer_addr) = CborWF::create_peer( "peer_a", server, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
+		let (mut peer, peer_mb, peer_addr) =
+
+			CborWF::create_peer( "peer_a", server, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
+
 
 		// Create recipients
 		//
 		let addr = remotes::RemoteAddr::new( peer_addr );
 
+
 		// Create mailbox for our handler
 		//
-		let addr_handler = Addr::builder( "Parallel" ).spawn( Parallel{ sum: Box::new( addr ) }, &AsyncStd ).expect( "spawn actor mailbox" );
+		let addr_handler = Addr::builder( "Parallel" )
+
+			.spawn( Parallel { sum: Box::new( addr ) }, &AsyncStd )
+			.expect( "spawn actor mailbox" );
+
 
 		// register Sum with peer as handler for Add and Show
 		//
 		let mut sm = parallel::Services::new();
 		sm.register_handler::<Show>( addr_handler.clone_box() );
 
-		peer.register_services( Arc::new( sm ) );
+		peer.register_services( Arc::new(sm) );
 
-		AsyncStd.spawn( peer_mb.start(peer).map(|_|()) ).expect( "Failed to start mailbox of Peer" );
+		AsyncStd.spawn( peer_mb.start( peer ).map( |_| () ) ).expect( "Failed to start mailbox of Peer" );
 	};
 
 
@@ -129,22 +143,23 @@ async fn parallel()
 	{
 		// create peer with stream/sink
 		//
-		let (mut peer, peer_mb, mut peer_addr) = CborWF::create_peer( "peer_b", client, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
+		let (mut peer, peer_mb, mut peer_addr) =
+
+			CborWF::create_peer( "peer_b", client, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
+
 
 		// Create mailbox for our handler
 		//
 		let addr_handler = Addr::builder( "Sum" ).spawn( Sum(19), &AsyncStd ).expect( "spawn actor mailbox" );
-
 
 		// register Sum with peer as handler for Add and Show
 		//
 		let mut sm = remotes::Services::new();
 		sm.register_handler::<Show>( addr_handler.clone_box() );
 
-		peer.register_services( Arc::new( sm ) );
+		peer.register_services( Arc::new(sm) );
 
-
-		AsyncStd.spawn( peer_mb.start(peer).map(|_|()) ).expect( "Failed to start mailbox of Peer" );
+		AsyncStd.spawn( peer_mb.start( peer ).map( |_| () ) ).expect( "Failed to start mailbox of Peer" );
 
 		// Create recipients
 		//
@@ -155,25 +170,28 @@ async fn parallel()
 
 		// dbg!( resp );
 
-		peer_addr.send( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to peera" );
+		peer_addr
+
+			.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to peera" );
 	};
+
 
 	join( peera, peerb ).await;
 }
 
 
 
-
 // Test calling a remote service after the connection has closed.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn call_after_close_connection()
 {
 	// flexi_logger::Logger::with_str( "trace" ).start().unwrap();
 
 	let (mut server, client) = Endpoint::pair( 64, 64 );
-
 
 	let nodea = async move
 	{
@@ -191,17 +209,14 @@ async fn call_after_close_connection()
 
 		assert_eq!( PeerEvent::ClosedByRemote, peera_evts.next().await.unwrap() );
 
-
 		match addr.call( Add(5) ).await
 		{
-			Ok (_) => unreachable!(),
-			Err(e) =>
+			Ok(_) => unreachable!(),
+
+			Err(e) => match e
 			{
-				match e
-				{
-					PeerErr::ConnectionClosed{..} => {}
-					_                             => panic!( "wrong error: {:?}", e ) ,
-				}
+				PeerErr::ConnectionClosed { .. } => {}
+				_ => panic!( "wrong error: {:?}", e )
 			}
 		}
 	};
@@ -212,4 +227,3 @@ async fn call_after_close_connection()
 	//
 	join( nodea, nodeb ).await;
 }
-

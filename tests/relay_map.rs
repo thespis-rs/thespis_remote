@@ -7,13 +7,14 @@
 
 mod common;
 
-use common::*                       ;
-use common::import::{ *, assert_eq };
+use common         :: *                ;
+use common::import :: { *, assert_eq } ;
+
 
 
 // Test relaying messages
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn relay_once_load_balance()
 {
@@ -21,7 +22,7 @@ async fn relay_once_load_balance()
 
 	let (bc, cb) = Endpoint::pair( 64, 64 );
 
-	let (provider_cx , provider_handle ) = provider( Some( "provider1".into() ), AsyncStd ).await;
+	let (provider_cx, provider_handle)   = provider( Some( "provider1".into() ), AsyncStd ).await;
 	let (provider_cx2, provider_handle2) = provider( Some( "provider1".into() ), AsyncStd ).await;
 
 
@@ -31,11 +32,12 @@ async fn relay_once_load_balance()
 	{
 		debug!( "start mailbox for consumer_to_relay" );
 
-		let (mut to_relay, _)  = peer_connect( cb, AsyncStd, "consumer_to_relay" ).await;
+		let (mut to_relay, _) = peer_connect( cb, AsyncStd, "consumer_to_relay" ).await;
 
 		// Call the service and receive the response
 		//
 		let mut addr = remotes::RemoteAddr::new( to_relay.clone() );
+
 
 		// This is sending in round robin, but the service saves state in between Add and Show, so for
 		// 2 providers, do this exactly twice so each get's the same requests...
@@ -48,6 +50,7 @@ async fn relay_once_load_balance()
 
 			addr.send( Add(5) ).await.expect( "Send failed" );
 		}
+
 
 		for _ in 0..2
 		{
@@ -62,17 +65,34 @@ async fn relay_once_load_balance()
 
 		warn!( "consumer end, telling relay to close connection" );
 
-		to_relay.call( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to relay" );
+
+		to_relay
+
+			.call( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to relay" );
+
 
 		warn!( "consumer end, relay processed CloseConnection" );
 	};
 
+
 	let relays = async move
 	{
-		relay_closure( vec![ provider_cx, provider_cx2 ], bc, Box::pin( consumer ), true, AsyncStd ).await;
+		relay_closure
+		(
+			vec![provider_cx, provider_cx2] ,
+			bc                              ,
+			Box::pin(consumer)              ,
+			true                            ,
+			AsyncStd                        ,
+
+		).await;
+
 
 		warn!( "relays end" );
 	};
+
 
 	join3( provider_handle, provider_handle2, relays ).await;
 }
@@ -85,24 +105,28 @@ async fn relay_once_load_balance()
 // would be programs written in other languages, because those would manually implement the wire protocol.
 // Thus if this changes, you should bump a breaking change version.
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn debug()
 {
 	let (_, cx) = Endpoint::pair( 64, 64 );
 
+
 	// Create mailbox for peer
 	//
-	let (peer, mb, peer_addr) = CborWF::create_peer( "relay_to_consumer", cx, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
-	let id = peer_addr.id()                                            ;
+	let (peer, mb, peer_addr) =
 
-	AsyncStd.spawn( mb.start(peer).map(|_|()) ).expect( "Start mailbox of Peer" );
+		CborWF::create_peer( "relay_to_consumer", cx, 1024, 1024, AsyncStd, None, None ).expect( "spawn peer" );
 
 
-	let add  = <Add  as remotes::Service>::sid();
+	let id = peer_addr.id();
+
+	AsyncStd.spawn( mb.start( peer ).map( |_| () ) ).expect( "Start mailbox of Peer" );
+
+	let add  = <Add as remotes::Service>::sid();
 	let show = <Show as remotes::Service>::sid();
 
-	let rm = RelayMap::new( ServiceHandler::Address( Box::new(peer_addr) ), vec![ add, show ] );
+	let rm = RelayMap::new( ServiceHandler::Address( Box::new(peer_addr) ), vec![add, show] );
 
 	// All tests from the same file seem to run in the same process, so sometimes
 	// if the test for clone has run first, the ID will be 1.
@@ -110,13 +134,14 @@ async fn debug()
 	// TODO: output service names.
 	//
 	let txt = format!
-("RelayMap, handler: ServiceHandler: Address: id: {}, name: \"relay_to_consumer\", services:
+	(
+		"RelayMap, handler: ServiceHandler: Address: id: {}, name: \"relay_to_consumer\", services:
 {{
 	sid: 0x6440cfd17c374646
 	sid: 0xcdd3781867767588
 }}",
-&id,
-);
+		&id
+	);
 
 	assert_eq!( txt, format!( "{:?}", rm ) );
 }

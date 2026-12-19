@@ -11,14 +11,14 @@
 
 mod common;
 
-use common::*                       ;
-use common::import::{ *, assert_eq };
+use common         :: *                ;
+use common::import :: { *, assert_eq } ;
 
 
 
 // Test relaying messages
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn relay_once()
 {
@@ -27,6 +27,7 @@ async fn relay_once()
 	let (ab, ba) = Endpoint::pair( 64, 64 );
 	let (bc, cb) = Endpoint::pair( 64, 64 );
 
+
 	let provider = async move
 	{
 		// Create mailbox for our handler
@@ -34,19 +35,17 @@ async fn relay_once()
 		debug!( "start mailbox for handler" );
 		let addr_handler = Addr::builder( "Sum" ).spawn( Sum(0), &AsyncStd ).expect( "spawn actor mailbox" );
 
-
 		// register Sum with peer as handler for Add and Show
 		//
 		let mut sm = remotes::Services::new();
 
-		sm.register_handler::<Add >( addr_handler.clone_box() );
-		sm.register_handler::<Show>( addr_handler.clone_box() );
-
+		sm.register_handler::< Add  >( addr_handler.clone_box() );
+		sm.register_handler::< Show >( addr_handler.clone_box() );
 
 		// get a framed connection
 		//
 		debug!( "start mailbox for provider" );
-		let (_, _peer_evts, handle) = peer_listen( ab, Arc::new( sm ), AsyncStd, "provider" ).await;
+		let (_, _peer_evts, handle) = peer_listen( ab, Arc::new(sm), AsyncStd, "provider" ).await;
 
 		handle.await;
 
@@ -60,7 +59,7 @@ async fn relay_once()
 	{
 		debug!( "start mailbox for consumer_to_relay" );
 
-		let (mut to_relay, _)  = peer_connect( cb, AsyncStd, "consumer_to_relay" ).await;
+		let (mut to_relay, _) = peer_connect( cb, AsyncStd, "consumer_to_relay" ).await;
 
 		// Call the service and receive the response
 		//
@@ -75,17 +74,25 @@ async fn relay_once()
 
 		warn!( "consumer end, telling relay to close connection" );
 
-		to_relay.call( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to relay" );
+
+		to_relay
+
+			.call( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to relay" );
+
 
 		warn!( "consumer end, relay processed CloseConnection" );
 	};
 
+
 	let relays = async move
 	{
-		relay( ba, bc, Box::pin( consumer ), true, AsyncStd ).await;
+		relay( ba, bc, Box::pin(consumer), true, AsyncStd ).await;
 
 		warn!( "relays end" );
 	};
+
 
 	join( provider, relays ).await;
 }
@@ -94,7 +101,7 @@ async fn relay_once()
 
 // Test relaying several relays deep
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn relay_multi()
 {
@@ -105,6 +112,7 @@ async fn relay_multi()
 	let (cd, dc) = Endpoint::pair( 64, 64 );
 	let (de, ed) = Endpoint::pair( 64, 64 );
 	let (ef, fe) = Endpoint::pair( 64, 64 );
+
 
 	let provider = async move
 	{
@@ -122,7 +130,7 @@ async fn relay_multi()
 
 	let consumer = async move
 	{
-		let (mut relay, _)  = peer_connect( fe, AsyncStd, "consumer_to_relay" ).await;
+		let (mut relay, _) = peer_connect( fe, AsyncStd, "consumer_to_relay" ).await;
 
 		// Call the service and receive the response
 		//
@@ -135,15 +143,20 @@ async fn relay_multi()
 		let resp = addr.call( Show ).await.expect( "Call failed" );
 		assert_eq!( 10, resp );
 
-		relay.send( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to nodeb" );
+		relay
+
+			.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to nodeb" );
 	};
+
 
 	let relays = async move
 	{
-		let  relay4 = relay( ed, ef, Box::pin( consumer ), true, AsyncStd )       ;
-		let  relay3 = relay( dc, de, Box::pin( relay4   ), true, AsyncStd )       ;
-		let  relay2 = relay( cb, cd, Box::pin( relay3   ), true, AsyncStd )       ;
-		              relay( ba, bc, Box::pin( relay2   ), true, AsyncStd ).await ;
+		let relay4 = relay( ed, ef, Box::pin( consumer ), true, AsyncStd ) ;
+		let relay3 = relay( dc, de, Box::pin( relay4   ), true, AsyncStd ) ;
+		let relay2 = relay( cb, cd, Box::pin( relay3   ), true, AsyncStd ) ;
+		relay( ba, bc, Box::pin(relay2), true, AsyncStd ).await;
 	};
 
 	join( provider, relays ).await;
@@ -153,7 +166,7 @@ async fn relay_multi()
 
 // Test unknown service error in a relay
 //
-#[async_std::test]
+#[ async_std::test ]
 //
 async fn relay_unknown_service()
 {
@@ -161,6 +174,7 @@ async fn relay_unknown_service()
 
 	let (ab, ba) = Endpoint::pair( 64, 64 );
 	let (bc, cb) = Endpoint::pair( 64, 64 );
+
 
 	let provider = async move
 	{
@@ -182,35 +196,34 @@ async fn relay_unknown_service()
 
 		// Create some random data that shouldn't deserialize
 		//
-		let     sid1 = ServiceID::from( 1 );
-		let mut wf   = CborWF::with_capacity( std::mem::size_of::<Add>() );
+		let sid1   = ServiceID::from(1);
+		let mut wf = CborWF::with_capacity( std::mem::size_of::<Add>() );
 
 		wf.set_sid( sid1 );
 		serde_cbor::to_writer( &mut wf, &Add(5) ).unwrap();
 
-		let call = Call::new( wf );
+		let call = Call::new(wf);
 
-		let rx = relay.call( call ).await
+		let rx = relay.call( call ).await.expect( "call peer" ).expect( "send out ms" );
 
-			.expect( "call peer" )
-			.expect( "send out ms" )
-		;
-
-		assert!(matches!
+		assert!( matches!
 		(
 			rx.await.expect( "return error, don't drop connection" ).unwrap_err(),
 			ConnectionError::UnknownService{ sid, .. } if sid == sid1.into()
 		));
 
+		relay
 
-		relay.send( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to nodeb" );
+			.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+			.await
+			.expect( "close connection to nodeb" );
 	};
 
 
-	let relay = relay( ba, bc, Box::pin( consumer ), true, AsyncStd );
+	let relay = relay( ba, bc, Box::pin(consumer), true, AsyncStd );
 
-	let provi_handle = AsyncStd.spawn_handle( provider ).expect( "Spawn provider"  );
-	let relay_handle = AsyncStd.spawn_handle( relay    ).expect( "Spawn relays"  );
+	let provi_handle = AsyncStd.spawn_handle( provider ).expect( "Spawn provider" ) ;
+	let relay_handle = AsyncStd.spawn_handle( relay    ).expect( "Spawn relays"   ) ;
 
 	join( provi_handle, relay_handle ).await;
 }

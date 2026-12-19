@@ -25,55 +25,54 @@ mod import
 {
 	pub(crate) use
 	{
-		async_executors     :: { AsyncStd, SpawnHandleExt, JoinHandle } ,
-		async_nursery       :: { Nursery, NurseExt                    } ,
-		futures_ringbuf     :: { Endpoint                             } ,
-		thespis             :: { *                                    } ,
-		thespis_impl        :: { *                                    } ,
-		thespis_remote      :: { *, service_map                       } ,
-		tracing             :: { trace, debug, warn, info             } ,
-		pharos              :: { Observable, ObserveConfig, Events    } ,
-		serde               :: { Serialize, Deserialize               } ,
-		std                 :: { sync::Arc 		                       } ,
-		futures             :: { future::FutureExt                    } ,
-		tracing_futures     :: { Instrument                           } ,
+		async_executors :: { AsyncStd, JoinHandle, SpawnHandleExt } ,
+		async_nursery   :: { NurseExt, Nursery                    } ,
+		futures::future :: FutureExt                                ,
+		futures_ringbuf :: Endpoint                                 ,
+		pharos          :: { Events, Observable, ObserveConfig    } ,
+		serde           :: { Deserialize, Serialize               } ,
+		std::sync       :: Arc                                      ,
+		thespis         :: *                                        ,
+		thespis_impl    :: *                                        ,
+		thespis_remote  :: { *, service_map                       } ,
+		tracing         :: { debug, info, trace, warn             } ,
+		tracing_futures :: Instrument                               ,
 	};
 }
+
 
 use import::*;
 
 
-
-#[ derive( Actor, Debug, Clone, Copy ) ] struct Sum( u64 );
+#[ derive( Actor, Debug, Clone, Copy ) ]
+//
+struct Sum( u64 );
 
 #[ derive( Serialize, Deserialize, Debug, Clone, Copy ) ] struct Add( u64 );
 #[ derive( Serialize, Deserialize, Debug, Clone, Copy ) ] struct Show;
 
-impl Message for Add  { type Return = ();  }
-impl Message for Show { type Return = u64; }
+impl Message for Add  { type Return = ()  ; }
+impl Message for Show { type Return = u64 ; }
 
 
-
-impl Handler< Add > for Sum
+impl Handler<Add> for Sum
 {
 	fn handle( &mut self, msg: Add ) -> Return<'_, ()> { Box::pin( async move
 	{
 		trace!( "called sum with: {:?}", msg );
 
 		self.0 += msg.0;
-
 	})}
 }
 
 
-impl Handler< Show > for Sum
+impl Handler<Show> for Sum
 {
 	fn handle( &mut self, _msg: Show ) -> Return<'_, u64> { Box::pin( async move
 	{
 		trace!( "called sum with: Show" );
 
 		self.0
-
 	})}
 }
 
@@ -88,17 +87,17 @@ service_map!
 );
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main()
 {
 	tracing_subscriber::fmt::Subscriber::builder()
-
 		// .with_timer( tracing_subscriber::fmt::time::ChronoLocal::rfc3339() )
 		// .json()
-	   .with_env_filter( "trace,polling=warn,async_io=warn,async_std::warn" )
-	   .init()
-	;
+
+		.with_env_filter( "trace,polling=warn,async_io=warn,async_std::warn" )
+		.init();
 
 
 	let (nursery, output) = Nursery::new( AsyncStd );
@@ -106,9 +105,9 @@ async fn main()
 	let (server_relay, relay_server) = Endpoint::pair( 64, 64 );
 	let (relay_client, client_relay) = Endpoint::pair( 64, 64 );
 
-	let server = server( server_relay               ).instrument( tracing::info_span!( "server_span" ) ) ;
-	let relays = relay ( relay_server, relay_client ).instrument( tracing::info_span!( "relays_span" ) ) ;
-	let client = client( client_relay               ).instrument( tracing::info_span!( "client_span" ) ) ;
+	let server = server( server_relay ).instrument( tracing::info_span!( "server_span" ) );
+	let relays = relay( relay_server, relay_client ).instrument( tracing::info_span!( "relays_span" ) );
+	let client = client( client_relay ).instrument( tracing::info_span!( "client_span" ) );
 
 	nursery.nurse( server ).expect( "spawn server" );
 	nursery.nurse( relays ).expect( "spawn server" );
@@ -131,27 +130,31 @@ async fn server( to_relay: Endpoint )
 
 	let addr_handler = Addr::builder( "sum_handler" ).spawn( Sum(0), &exec ).expect( "spawn actor mailbox" );
 
+
 	// Create peer with AsyncRead/AsyncWrite
 	//
 	//
-	let (mut peer, peer_mb, _) = CborWF::create_peer( "server", to_relay, 1024, 1024, Arc::new( exec.clone() ), None, None ).expect( "create peer" );
+	let (mut peer, peer_mb, _) =
+
+		CborWF::create_peer( "server", to_relay, 1024, 1024, Arc::new( exec.clone() ), None, None )
+
+			.expect( "create peer" );
+
 
 	// Register Sum with peer as handler for Add and Show
 	//
 	let mut sm = remotes::Services::new();
 
-	sm.register_handler::<Add >( Box::new( addr_handler.clone() ) );
-	sm.register_handler::<Show>( Box::new( addr_handler.clone() ) );
-
+	sm.register_handler::< Add  >( Box::new( addr_handler.clone() ) );
+	sm.register_handler::< Show >( Box::new( addr_handler.clone() ) );
 
 	// Register service map with peer
 	//
-	peer.register_services( Arc::new( sm ) );
+	peer.register_services( Arc::new(sm) );
 
 	// Start the peer actor
 	//
-	let peer_handle = exec.spawn_handle( peer_mb.start( peer ).map(|_|()) ).expect( "start mailbox of Peer" );
-
+	let peer_handle = exec.spawn_handle( peer_mb.start( peer ).map( |_| () ) ).expect( "start mailbox of Peer" );
 
 	// Wait for the connection to close, which will automatically stop the peer.
 	//
@@ -172,26 +175,36 @@ async fn relay( to_server: Endpoint, to_client: Endpoint )
 
 	debug!( "Actor for relay_to_provider is {}", server_addr.id() );
 
+
 	// create peer with stream/sink + service map
 	//
-	let (mut client_peer, client_mb, _) = CborWF::create_peer( "relay_to_consumer", to_client, 1024, 1024, exec.clone(), None, None ).expect( "spawn peer" );
+	let (mut client_peer, client_mb, _) =
 
-	let add  = <Add  as remotes::Service>::sid();
+		CborWF::create_peer( "relay_to_consumer", to_client, 1024, 1024, exec.clone(), None, None )
+
+			.expect( "spawn peer" );
+
+
+	let add  = <Add as remotes::Service>::sid();
 	let show = <Show as remotes::Service>::sid();
 
-	let services = vec![ add, show ];
+	let services = vec![add, show];
 
 	let rm = Arc::new( RelayMap::new( ServiceHandler::Address( Box::new( server_addr.clone() ) ), services ) );
 
-	client_peer.register_services( rm );
+	client_peer.register_services(rm);
 
 	debug!( "start mailbox for relay_to_consumer" );
 	client_mb.start( client_peer ).await;
 	warn!( "relay finished, closing connection" );
 
-	server_addr.send( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await
 
+	server_addr
+
+		.send( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+		.await
 		.expect( "close connection to provider" );
+
 
 	server_handle.await;
 
@@ -236,7 +249,14 @@ async fn client( client_relay: Endpoint )
 	assert_eq!( 10, resp );
 
 	info!( "Close Connection" );
-	to_relay.call( CloseConnection{ remote: false, reason: "Program end.".to_string() } ).await.expect( "close connection to relay" );
+
+
+	to_relay
+
+		.call( CloseConnection { remote: false, reason: "Program end.".to_string() } )
+		.await
+		.expect( "close connection to relay" );
+
 
 	relay_handle.await;
 }
@@ -245,23 +265,22 @@ async fn client( client_relay: Endpoint )
 
 // Keep the boilerplate DRY. This create a peer, spawns it and observes it.
 //
-async fn peer_connect
-(
-	socket: Endpoint      ,
-	exec  : impl PeerExec ,
-	name  : &str          ,
-)
-	-> (WeakAddr<Peer>, Events<PeerEvent>, JoinHandle<()>)
+async fn peer_connect( socket: Endpoint, exec: impl PeerExec, name: &str )
+
+	-> ( WeakAddr<Peer>, Events<PeerEvent>, JoinHandle<()> )
 {
 	// create peer with stream/sink + service map
 	//
-	let (mut peer, peer_mb, peer_addr) = CborWF::create_peer( name, socket, 1024, 1024, exec.clone(), None, None ).expect( "spawn peer" );
+	let (mut peer, peer_mb, peer_addr) =
+
+		CborWF::create_peer( name, socket, 1024, 1024, exec.clone(), None, None ).expect( "spawn peer" );
+
 
 	let evts = peer.observe( ObserveConfig::default() ).await.expect( "pharos not closed" );
 
 	debug!( "start mailbox for [{}] in peer_connect", name );
 
-	let handle = exec.spawn_handle( peer_mb.start(peer).map(|_|()) ).expect( "start mailbox of Peer" );
+	let handle = exec.spawn_handle( peer_mb.start( peer ).map( |_| () ) ).expect( "start mailbox of Peer" );
 
 	(peer_addr, evts, handle)
 }

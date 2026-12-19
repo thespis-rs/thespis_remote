@@ -1,10 +1,9 @@
-use crate::{ import::*, ConnID, ServiceID, ConnectionError, WireErr };
+use crate::{ import::*, ConnID, ConnectionError, ServiceID, WireErr };
 
 
 /// Errors that can happen in thespis_impl.
 //
 #[ derive( Debug, Clone, PartialEq, Eq ) ]
-//
 #[ non_exhaustive ]
 //
 pub enum PeerErr
@@ -15,7 +14,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// Failed to deserialize an Actor message. The message data will be dropped and the remote will be notified of the error.
@@ -25,7 +24,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// Cannot deliver because the handling actor is no longer running.
@@ -34,7 +33,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// No handler has been set for this service.
@@ -46,7 +45,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// When trying to send a message to the peer, it errored. This means either the peer has panicked or you dropped it's inbox.
@@ -55,24 +54,23 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// Failed to relay a request because the connection to the relay has been closed.
 	//
 	RelayGone
 	{
-		ctx       : PeerErrCtx ,
-		relay_id  : usize      ,
-		relay_name: Arc<str>   ,
+		ctx       : PeerErrCtx,
+		relay_id  : usize,
+		relay_name: Arc<str>,
 	},
 
 	/// An error happened when a remote tried to process your message.
 	//
 	Remote
 	{
-		ctx: PeerErrCtx      ,
-		err: ConnectionError ,
+		ctx: PeerErrCtx, err: ConnectionError
 	},
 
 	/// Failed to serialize actor message.
@@ -81,7 +79,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// Failed to spawn a task.
@@ -90,9 +88,8 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
-
 
 	/// TODO: clean up docs and error message.
 	/// This allows also returning all ThesErr kinds when returning a PeerErr. eg. Often
@@ -102,8 +99,8 @@ pub enum PeerErr
 	//
 	ThesErr
 	{
-		ctx   : PeerErrCtx   ,
-		source: Arc<ThesErr> , // it does not implement clone.
+		ctx   : PeerErrCtx,
+		source: Arc<ThesErr>, // it does not implement clone.
 	},
 
 	/// An operation timed out. Currently used for outgoing calls.
@@ -112,7 +109,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// Cannot deliver message to unknown service.
@@ -121,7 +118,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx: PeerErrCtx
+		ctx: PeerErrCtx,
 	},
 
 	/// Error for encoding/decoding the bytestream or underlying IO errors.
@@ -130,8 +127,8 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx   : PeerErrCtx ,
-		source: WireErr    ,
+		ctx   : PeerErrCtx,
+		source: WireErr,
 	},
 
 	/// A PubSub allows you to have a publish subscribe model. This implies
@@ -146,7 +143,7 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx   : PeerErrCtx ,
+		ctx: PeerErrCtx,
 	},
 
 	/// The semaphore for the backpressure has been closed externally.
@@ -155,10 +152,9 @@ pub enum PeerErr
 	{
 		/// The contex in which the error happened.
 		//
-		ctx   : PeerErrCtx ,
-	}
+		ctx: PeerErrCtx,
+	},
 }
-
 
 
 impl std::error::Error for PeerErr {}
@@ -234,6 +230,7 @@ impl fmt::Display for PeerErr
 }
 
 
+
 impl PeerErr
 {
 	/// TODO: make sure we don't leak any info on other error variants, for WireErr, is there anything to hide?
@@ -244,57 +241,61 @@ impl PeerErr
 	{
 		match self
 		{
-			Self::WireFormat{ source, mut ctx } =>
+			Self::WireFormat { source, mut ctx } =>
 			{
 				ctx.peer_id   = None;
 				ctx.peer_name = None;
 
 				match source
 				{
-					WireErr::MessageSizeExceeded{ context, size, max_size } =>
+					WireErr::MessageSizeExceeded { context, size, max_size } =>
+					{
+						format!
+						(
+							"Maximum message size exceeded: context: {}, actual: {} bytes, allowed: {} bytes.",
+							&context, &size, &max_size
+						)
+					}
 
-						format!( "Maximum message size exceeded: context: {}, actual: {} bytes, allowed: {} bytes." , &context, &size, &max_size ),
+					WireErr::Deserialize { .. } => format!( "Could not deserialize your message.{}", &ctx ),
 
-					WireErr::Deserialize{..} =>
-
-						format!( "Could not deserialize your message.{}", &ctx ),
-
-					WireErr::Io{..} =>
-
-						format!( "An error happened on the underlying transport.{}", &ctx ),
+					WireErr::Io { .. } => format!( "An error happened on the underlying transport.{}", &ctx )
 				}
-
 			}
 
-			Self::Deserialize{ ctx } =>
+			Self::Deserialize { ctx } =>
 			{
 				format!( "Could not deserialize your message.{}", &ctx )
 			}
 
-			_ => { unreachable!() }
+			_ =>
+			{
+				unreachable!()
+			}
 		}
 	}
+
 
 
 	pub fn ctx( &self ) -> &PeerErrCtx
 	{
 		match self
 		{
-			PeerErr::ConnectionClosed   { ctx, .. } => ctx,
-			PeerErr::Deserialize        { ctx, .. } => ctx,
-			PeerErr::HandlerDead        { ctx, .. } => ctx,
-			PeerErr::NoHandler          { ctx, .. } => ctx,
-			PeerErr::PeerGone           { ctx, .. } => ctx,
-			PeerErr::RelayGone          { ctx, .. } => ctx,
-			PeerErr::Remote             { ctx, .. } => ctx,
-			PeerErr::Serialize          { ctx, .. } => ctx,
-			PeerErr::Spawn              { ctx, .. } => ctx,
-			PeerErr::ThesErr            { ctx, .. } => ctx,
-			PeerErr::Timeout            { ctx, .. } => ctx,
-			PeerErr::UnknownService     { ctx, .. } => ctx,
-			PeerErr::WireFormat         { ctx, .. } => ctx,
-			PeerErr::PubSubNoCall       { ctx, .. } => ctx,
-			PeerErr::BackpressureClosed { ctx, .. } => ctx,
+			PeerErr::ConnectionClosed   { ctx, .. } => ctx ,
+			PeerErr::Deserialize        { ctx, .. } => ctx ,
+			PeerErr::HandlerDead        { ctx, .. } => ctx ,
+			PeerErr::NoHandler          { ctx, .. } => ctx ,
+			PeerErr::PeerGone           { ctx, .. } => ctx ,
+			PeerErr::RelayGone          { ctx, .. } => ctx ,
+			PeerErr::Remote             { ctx, .. } => ctx ,
+			PeerErr::Serialize          { ctx, .. } => ctx ,
+			PeerErr::Spawn              { ctx, .. } => ctx ,
+			PeerErr::ThesErr            { ctx, .. } => ctx ,
+			PeerErr::Timeout            { ctx, .. } => ctx ,
+			PeerErr::UnknownService     { ctx, .. } => ctx ,
+			PeerErr::WireFormat         { ctx, .. } => ctx ,
+			PeerErr::PubSubNoCall       { ctx, .. } => ctx ,
+			PeerErr::BackpressureClosed { ctx, .. } => ctx ,
 		}
 	}
 }
@@ -313,19 +314,22 @@ pub struct PeerErrCtx
 }
 
 
+
 impl PeerErrCtx
 {
-	pub fn context( mut self, context: impl Into<Option< String >> ) -> Self
+	pub fn context( mut self, context: impl Into< Option<String> > ) -> Self
 	{
 		self.context = context.into();
 		self
 	}
 
-	pub fn peer_id( mut self, peer_id: impl Into<Option< usize >> ) -> Self
+
+	pub fn peer_id( mut self, peer_id: impl Into< Option<usize> > ) -> Self
 	{
 		self.peer_id = peer_id.into();
 		self
 	}
+
 
 	pub fn peer_name( mut self, peer_name: impl Into<Option< Arc<str> >> ) -> Self
 	{
@@ -333,13 +337,15 @@ impl PeerErrCtx
 		self
 	}
 
-	pub fn sid( mut self, sid: impl Into<Option< ServiceID >> ) -> Self
+
+	pub fn sid( mut self, sid: impl Into< Option<ServiceID> > ) -> Self
 	{
 		self.sid = sid.into();
 		self
 	}
 
-	pub fn cid( mut self, cid: impl Into<Option< ConnID >> ) -> Self
+
+	pub fn cid( mut self, cid: impl Into< Option<ConnID> > ) -> Self
 	{
 		self.cid = cid.into();
 		self
@@ -352,32 +358,36 @@ impl fmt::Display for PeerErrCtx
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
-		if let Some( x ) = &self.context
+		if let Some(x) = &self.context
 		{
-			write!( f, " Context: {}.",	x )?;
+			write!( f, " Context: {}.", x )?;
 		}
 
-		if let Some( x ) = self.peer_id
+
+		if let Some(x) = self.peer_id
 		{
-			write!( f, " peer_id: {}.",	x )?;
+			write!( f, " peer_id: {}.", x )?;
 		}
 
-		if let Some( x ) = &self.peer_name
+
+		if let Some(x) = &self.peer_name
 		{
-			write!( f, " peer_name: {}.",	x )?;
+			write!( f, " peer_name: {}.", x )?;
 		}
 
-		if let Some( x ) = &self.sid
+
+		if let Some(x) = &self.sid
 		{
-			write!( f, " sid: {}.",	x )?;
+			write!( f, " sid: {}.", x )?;
 		}
 
-		if let Some( x ) = &self.cid
+
+		if let Some(x) = &self.cid
 		{
-			write!( f, " cid: {}.",	x )?;
+			write!( f, " cid: {}.", x )?;
 		}
+
 
 		Ok(())
 	}
 }
-

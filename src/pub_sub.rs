@@ -1,6 +1,8 @@
-use crate::{ *, import::* };
+use crate::{ import::*, * };
 
-type Subscriber<Wf> = Box<dyn Address<Wf, Error=ThesErr>>;
+
+type Subscriber<Wf> = Box< dyn Address<Wf, Error = ThesErr> >;
+
 
 /// PubSub allows a publish-subscribe workflow for relayed messages.
 /// You can relay messages to several connected peers.
@@ -17,14 +19,14 @@ type Subscriber<Wf> = Box<dyn Address<Wf, Error=ThesErr>>;
 //
 pub struct PubSub<Wf: 'static>
 {
-	services   : Vec<ServiceID>,
+	services: Vec<ServiceID>,
 
 	// We use this mutex in an async task, but it should be fine. It's never
 	// held accross await points, and it's only ever held for short periods of time.
 	//
-	subscribers: Arc<Mutex<HashMap< usize, Subscriber<Wf> >>>,
-	rt_sub     : Option< JoinHandle<()> >,
-	rt_unsub   : Option< JoinHandle<()> >,
+	subscribers: Arc<Mutex< HashMap<usize, Subscriber<Wf>> >> ,
+	rt_sub     : Option< JoinHandle<()> >                     ,
+	rt_unsub   : Option< JoinHandle<()> >                     ,
 }
 
 
@@ -39,10 +41,10 @@ impl<Wf: WireFormat> PubSub<Wf>
 	{
 		Self
 		{
-			services                                            ,
-			subscribers: Arc::new(Mutex::new( HashMap::new() )) ,
-			rt_sub     : None                                   ,
-			rt_unsub   : None                                   ,
+			services                                              ,
+			subscribers: Arc::new( Mutex::new( HashMap::new() ) ) ,
+			rt_sub     : None                                     ,
+			rt_unsub   : None                                     ,
 		}
 	}
 
@@ -50,7 +52,7 @@ impl<Wf: WireFormat> PubSub<Wf>
 	/// Subscribe a relay before handing off this PubSub to Peer. If you want to be able
 	/// to add new subscribers during runtime, use [`PubSub::rt_subscribe`].
 	//
-	pub fn subscribe( &mut self, sub: Box< dyn Address<Wf, Error=ThesErr> > )
+	pub fn subscribe( &mut self, sub: Box< dyn Address<Wf, Error = ThesErr> > )
 	{
 		let mut subs = self.subscribers.lock();
 
@@ -69,6 +71,7 @@ impl<Wf: WireFormat> PubSub<Wf>
 	}
 
 
+
 	/// Take a channel Sender that you can send new subscribers to at any time.
 	/// This will spawn a task that listens to this channel to update our subscribers
 	/// list as needed. When this `PubSub` get's dropped or you drop the sender,
@@ -76,12 +79,17 @@ impl<Wf: WireFormat> PubSub<Wf>
 	//
 	pub fn rt_subscribe( &mut self, exec: &impl SpawnHandle<()> )
 
-		-> Result< futUnboundSender< Subscriber<Wf> >, PeerErr >
+		-> Result<futUnboundSender< Subscriber<Wf> >, PeerErr>
 	{
-		assert!( self.rt_sub.is_none(), "Can only call rt_subscribe once. Clone the Sender if you need it in several places." );
+		assert!
+		(
+			self.rt_sub.is_none()                                                                 ,
+			"Can only call rt_subscribe once. Clone the Sender if you need it in several places." ,
+		);
 
-		let (tx, mut rx) = mpsc::unbounded::<Subscriber<Wf>>();
+		let (tx, mut rx) = mpsc::unbounded::< Subscriber<Wf> >();
 		let map          = self.subscribers.clone();
+
 
 		let task = async move
 		{
@@ -93,14 +101,17 @@ impl<Wf: WireFormat> PubSub<Wf>
 			}
 		};
 
+
 		self.rt_sub = Some
 		(
-			exec.spawn_handle(task)
-			.map_err( |_| PeerErr::Spawn{ ctx: PeerErrCtx::default().context( "PubSub".to_string() ) } )?
+			exec
+				.spawn_handle( task )
+				.map_err( |_| PeerErr::Spawn { ctx: PeerErrCtx::default().context( "PubSub".to_string() ) } )?
 		);
 
 		Ok(tx)
 	}
+
 
 
 	/// Take a channel Sender that you can send subscriber id's to to unsubscribe to at any time.
@@ -108,14 +119,17 @@ impl<Wf: WireFormat> PubSub<Wf>
 	/// list as needed. When this `PubSub` get's dropped or you drop the sender,
 	/// that task will be canceled and dropped.
 	//
-	pub fn rt_unsubscribe( &mut self, exec: &impl SpawnHandle<()> )
-
-		-> Result< futUnboundSender< usize >, PeerErr >
+	pub fn rt_unsubscribe( &mut self, exec: &impl SpawnHandle<()> ) -> Result< futUnboundSender<usize>, PeerErr >
 	{
-		assert!( self.rt_unsub.is_none(), "Can only call rt_subscribe once. Clone the Sender if you need it in several places." );
+		assert!
+		(
+			self.rt_unsub.is_none()                                                               ,
+			"Can only call rt_subscribe once. Clone the Sender if you need it in several places." ,
+		);
 
 		let (tx, mut rx) = mpsc::unbounded::<usize>();
 		let map          = self.subscribers.clone();
+
 
 		let task = async move
 		{
@@ -127,10 +141,12 @@ impl<Wf: WireFormat> PubSub<Wf>
 			}
 		};
 
+
 		self.rt_unsub = Some
 		(
-			exec.spawn_handle(task)
-			.map_err( |_| PeerErr::Spawn{ ctx: PeerErrCtx::default().context( "PubSub".to_string() ) } )?
+			exec
+				.spawn_handle( task )
+				.map_err( |_| PeerErr::Spawn { ctx: PeerErrCtx::default().context( "PubSub".to_string() ) } )?
 		);
 
 		Ok(tx)
@@ -145,43 +161,53 @@ impl<Wf: WireFormat> ServiceMap<Wf> for PubSub<Wf>
 	//
 	fn send_service( &self, msg: Wf, ctx: PeerErrCtx )
 
-		-> Result< Pin<Box< dyn Future< Output=Result<Response<Wf>, PeerErr> > + Send >>, PeerErr >
+		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>
 	{
 		trace!( "PubSub: Incoming Send for relayed subscribers." );
 
 		let peer_id = ctx.peer_id;
 
-		let mut unordered: FuturesUnordered<_> =
-		{
+
+		let mut unordered: FuturesUnordered<_> = {
 			// Run these concurrently so that we don't have one subscriber with a full queue blocking
 			// the others from receiving.
 			//
-			self.subscribers.lock().values().map( |sub|
-			{
-				let mut sub = sub.clone_box();
-				let     msg = msg.clone();
+			self
 
-				async move
+				.subscribers
+				.lock()
+				.values()
+				.map( |sub|
 				{
-					debug!( "PubSub: Send to subscriber" );
+					let mut sub = sub.clone_box();
+					let msg     = msg.clone();
 
-					if let Err(e) = sub.send( msg ).await
+					async move
 					{
-						error!
-						(
-							"PubSub (Peer id: {:?}): subscriber (id: {}, name: {:?}) fails to receive message: {}",
-							peer_id, sub.id(), sub.name(), e
-						);
-					}
-				}
+						debug!( "PubSub: Send to subscriber" );
 
-			}).collect()
+						if let Err(e) = sub.send(msg).await
+						{
+							error!
+							(
+								"PubSub (Peer id: {:?}): subscriber (id: {}, name: {:?}) fails to receive message: {}",
+								peer_id    ,
+								sub.id()   ,
+								sub.name() ,
+								e          ,
+							);
+						}
+					}
+				})
+				.collect()
 		};
 
 
 		Ok( async move
 		{
 			while unordered.next().await.is_some() {}
+
+
 			Ok( Response::Nothing )
 
 		}.boxed())
@@ -194,14 +220,13 @@ impl<Wf: WireFormat> ServiceMap<Wf> for PubSub<Wf>
 	//
 	fn call_service( &self, _frame: Wf, ctx: PeerErrCtx )
 
-		-> Result< Pin<Box< dyn Future< Output=Result<Response<Wf>, PeerErr> > + Send >>, PeerErr >
+		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>
 	{
-		Err( PeerErr::PubSubNoCall{ ctx } )
+		Err( PeerErr::PubSubNoCall { ctx } )
 	}
 
 
-
-	fn services( &self ) -> Box<dyn Iterator<Item = &ServiceID> + '_ >
+	fn services( &self ) -> Box< dyn Iterator<Item = &ServiceID> + '_ >
 	{
 		Box::new( self.services.iter() )
 	}
@@ -212,7 +237,6 @@ impl<Wf: WireFormat> ServiceMap<Wf> for PubSub<Wf>
 		false
 	}
 }
-
 
 
 

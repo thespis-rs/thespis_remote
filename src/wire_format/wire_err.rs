@@ -4,7 +4,6 @@ use crate::{ import::* };
 /// Errors that can happen in thespis_impl.
 //
 #[ derive( Debug, Clone, PartialEq, Eq ) ]
-//
 #[ non_exhaustive ]
 //
 pub enum WireErr
@@ -26,7 +25,6 @@ pub enum WireErr
 		max_size: usize,
 	},
 
-
 	/// Failed to deserialize incoming data. The connection will be closed because the stream integrity can no longer be assumed.
 	//
 	Deserialize
@@ -35,7 +33,6 @@ pub enum WireErr
 		//
 		context: String,
 	},
-
 
 	/// An io::Error happenend in the underlying network connection.
 	///
@@ -46,10 +43,9 @@ pub enum WireErr
 	{
 		/// The ErrorKind
 		//
-		kind: std::io::ErrorKind
+		kind: std::io::ErrorKind,
 	},
 }
-
 
 
 impl std::error::Error for WireErr {}
@@ -78,11 +74,10 @@ impl fmt::Display for WireErr
 
 
 
-impl From< std::io::Error > for WireErr
+impl From<std::io::Error> for WireErr
 {
 	fn from( inner: std::io::Error ) -> WireErr
 	{
-		WireErr::Io{ kind: inner.kind() }
+		WireErr::Io { kind: inner.kind() }
 	}
 }
-

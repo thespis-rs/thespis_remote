@@ -1,5 +1,6 @@
 use crate::{ import::* };
 
+
 /// The error type for errors happening in `ws_stream_wasm`.
 ///
 /// Use [`ChatErr::kind()`] to know which kind of error happened.
@@ -42,17 +43,17 @@ pub enum ChatErrKind
 
 impl Fail for ChatErr
 {
-	fn cause( &self ) -> Option< &dyn Fail >
+	fn cause( &self ) -> Option<&dyn Fail>
 	{
 		self.inner.cause()
 	}
 
-	fn backtrace( &self ) -> Option< &Backtrace >
+
+	fn backtrace( &self ) -> Option<&Backtrace>
 	{
 		self.inner.backtrace()
 	}
 }
-
 
 
 impl fmt::Display for ChatErr
@@ -74,6 +75,7 @@ impl ChatErr
 	}
 }
 
+
 impl From<ChatErrKind> for ChatErr
 {
 	fn from( kind: ChatErrKind ) -> ChatErr
@@ -81,6 +83,7 @@ impl From<ChatErrKind> for ChatErr
 		ChatErr { inner: FailContext::new( kind ) }
 	}
 }
+
 
 impl From< FailContext<ChatErrKind> > for ChatErr
 {

@@ -1,4 +1,4 @@
-use crate :: { import::*, color::*, document, user_list::Render };
+use crate::{ import::*, color::*, document, user_list::Render };
 
 
 #[ derive( Actor ) ]
@@ -14,10 +14,12 @@ pub struct User
 	is_self: bool                 ,
 }
 
+
 // Unfortunately thespis requires Send right now, and HtmlElement isn't Send.
 // When WASM gains threads we need to fix this.
 //
 unsafe impl Send for User {}
+
 
 impl User
 {
@@ -25,15 +27,16 @@ impl User
 	{
 		Self
 		{
-			nick  ,
-			sid   ,
-			parent,
-			color: Color::random().light(),
-			p    : document().create_element( "p" ).expect_throw( "create user p" ).unchecked_into(),
-			indom: false,
-			is_self,
+			nick                             ,
+			sid                              ,
+			parent                           ,
+			color  : Color::random().light() ,
+			p      : document().create_element("p").expect_throw( "create user p" ).unchecked_into(),
+			indom  : false ,
+			is_self        ,
 		}
 	}
+
 
 
 	pub fn render( &mut self )
@@ -43,10 +46,12 @@ impl User
 		self.p.style().set_property( "color", &self.color.to_css() ).expect_throw( "set color" );
 		self.p.set_id( &format!( "user_{}", &self.sid ) );
 
+
 		if self.is_self
 		{
 			self.p.style().set_property( "font-weight", "bold" ).expect_throw( "set color" );
 		}
+
 
 		if !self.indom
 		{
@@ -68,33 +73,36 @@ impl Drop for User
 }
 
 
-
-
 pub struct UserInfo {}
 
 
-impl Message for UserInfo { type Return = (String, Color); }
-
-
-impl Handler< UserInfo > for User
+impl Message for UserInfo
 {
-	#[async_fn] fn handle( &mut self, _: UserInfo ) -> (String, Color)
-	{
-		(self.nick.clone(), self.color)
-	}
+	type Return = (String, Color);
 }
 
+
+impl Handler<UserInfo> for User
+{
+	#[ async_fn ] fn handle( &mut self, _: UserInfo ) -> (String, Color)
+	{
+		( self.nick.clone(), self.color )
+	}
+}
 
 
 pub struct ChangeNick( pub String );
 
 
-impl Message for ChangeNick { type Return = (); }
-
-
-impl Handler< ChangeNick > for User
+impl Message for ChangeNick
 {
-	#[async_fn] fn handle( &mut self, new_nick: ChangeNick )
+	type Return = ();
+}
+
+
+impl Handler<ChangeNick> for User
+{
+	#[ async_fn ] fn handle( &mut self, new_nick: ChangeNick )
 	{
 		self.nick = new_nick.0;
 		self.p.set_inner_text( &self.nick );
@@ -102,15 +110,10 @@ impl Handler< ChangeNick > for User
 }
 
 
-impl Handler< Render > for User
+impl Handler<Render> for User
 {
-	#[async_fn] fn handle( &mut self, _: Render )
+	#[ async_fn ] fn handle( &mut self, _: Render )
 	{
 		self.render();
 	}
 }
-
-
-
-
-

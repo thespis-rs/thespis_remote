@@ -11,17 +11,20 @@ use crate::{ import::*, * };
 //
 pub struct Call<Wf>
 {
-	 wf   : Wf              ,
+	wf    : Wf              ,
 	_ghost: PhantomData<Wf> ,
 }
+
 
 impl<Wf: WireFormat> Message for Call<Wf>
 {
 	/// We do not await the receiver in the async handle method below, since we don't want
 	/// to hang the peer whilst waiting for the response. That's why we return a channel.
 	//
-	type Return = Result< oneshot::Receiver<Result<Wf, ConnectionError>>, PeerErr >;
+	type Return = Result<oneshot::Receiver< Result<Wf, ConnectionError> >, PeerErr>;
 }
+
+
 
 impl<Wf: WireFormat> Call<Wf>
 {
@@ -29,8 +32,9 @@ impl<Wf: WireFormat> Call<Wf>
 	//
 	pub fn new( wf: Wf ) -> Self
 	{
-		Self{ wf, _ghost: PhantomData }
+		Self { wf, _ghost: PhantomData }
 	}
+
 
 	/// Get the service id.
 	//
@@ -50,13 +54,14 @@ impl<Wf: WireFormat> Call<Wf>
 /// If the connection gets dropped before the answer comes, the oneshot::Receiver will err with Canceled.
 /// If the remote fails to process the message, you will get a ConnectionError out of the channel.
 //
-impl<Wf: WireFormat + Send + 'static> Handler<Call<Wf>> for Peer<Wf>
+impl<Wf: WireFormat + Send + 'static> Handler< Call<Wf> > for Peer<Wf>
 {
-	#[async_fn] fn handle( &mut self, mut call: Call<Wf> ) -> <Call<Wf> as Message>::Return
+	#[ async_fn ] fn handle( &mut self, mut call: Call<Wf> ) -> <Call<Wf> as Message>::Return
 	{
 		let identity = self.identify();
 
 		trace!( "{}: polled Handler<Call>", &identity );
+
 
 		// we no longer have our address, we're shutting down. we can't really do anything
 		// without our address we won't have the sink for the connection either. We can
@@ -66,12 +71,13 @@ impl<Wf: WireFormat + Send + 'static> Handler<Call<Wf>> for Peer<Wf>
 		{
 			let ctx = self.ctx( None, None, "Handler<Call> for Peer" );
 
-			return Err( PeerErr::ConnectionClosed{ ctx } );
+			return Err( PeerErr::ConnectionClosed { ctx } );
 		};
 
 
-		let mut cid = ConnID::from( self.conn_id_counter.fetch_add(1, Relaxed) );
-		let     sid = call.wf.sid();
+		let mut cid = ConnID::from( self.conn_id_counter.fetch_add( 1, Relaxed ) );
+		let sid     = call.wf.sid();
+
 
 		// We wrapped round.
 		// It must not be 0 otherwise the remote will consider it a send, and it's reserved.
@@ -81,14 +87,14 @@ impl<Wf: WireFormat + Send + 'static> Handler<Call<Wf>> for Peer<Wf>
 			cid = ConnID::from( self.conn_id_counter.fetch_add( 1, Relaxed ) );
 		}
 
-		call.wf.set_cid( cid );
+
+		call.wf.set_cid(cid);
 
 		self.send_msg( call.wf ).await?;
 
 		// If the above succeeded, store the other end of the channel
 		//
-		let (sender, receiver) = oneshot::channel::< Result<Wf, ConnectionError> >() ;
-
+		let (sender, receiver) = oneshot::channel::< Result<Wf, ConnectionError> >();
 
 		// send a timeout message to ourselves.
 		//
@@ -98,16 +104,19 @@ impl<Wf: WireFormat + Send + 'static> Handler<Call<Wf>> for Peer<Wf>
 		//
 		let mut self_addr = self.addr.as_ref().unwrap().clone();
 
+
 		let task = async move
 		{
 			Delay::new( delay ).await;
 
-			if self_addr.send( super::Timeout{ cid, sid } ).await.is_err()
+
+			if self_addr.send( super::Timeout { cid, sid } ).await.is_err()
 			{
 				error!( "{}: Failed to send timeout to self.", &identity );
 			}
 
-			Ok(Response::Nothing)
+
+			Ok( Response::Nothing )
 		};
 
 
@@ -115,8 +124,7 @@ impl<Wf: WireFormat + Send + 'static> Handler<Call<Wf>> for Peer<Wf>
 		{
 			let ctx = self.ctx( sid, None, "timeout for outgoing Call" );
 
-			PeerErr::Spawn{ ctx }
-
+			PeerErr::Spawn { ctx }
 		})?;
 
 

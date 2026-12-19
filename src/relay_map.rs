@@ -1,5 +1,4 @@
-use crate :: { import::*, *, peer::Response };
-
+use crate::{ import::*, *, peer::Response };
 
 
 /// Register services to be relayed to backend providers. The difference with the `service_map` macro, which is
@@ -15,8 +14,8 @@ pub struct RelayMap<Wf>
 	// definitely has to be `Sync`. We cannot have a guarantee that cloning a channel sender is thread safe.
 	// We also cannot use `RwLock` because that only protects mut access, but cloning only uses immutable access.
 	//
-	handler : Mutex<ServiceHandler<Wf>> ,
-	services: Vec<ServiceID>            ,
+	handler : Mutex< ServiceHandler<Wf> > ,
+	services: Vec  < ServiceID          > ,
 }
 
 
@@ -38,7 +37,7 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 	//
 	fn send_service( &self, msg: Wf, ctx: PeerErrCtx )
 
-		-> Result< Pin<Box< dyn Future< Output=Result<Response<Wf>, PeerErr> > + Send >>, PeerErr >
+		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>
 	{
 		trace!( "RelayMap: Incoming Send for relayed actor." );
 
@@ -48,33 +47,32 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 		//
 		match &*self.handler.lock()
 		{
-			ServiceHandler::Address( a ) =>
+			ServiceHandler::Address(a) =>
 			{
 				let mut a = a.clone_box();
 
 				let task = async move
 				{
-					match a.send( msg ).await
+					match a.send(msg).await
 					{
-						Ok (_) => Ok ( Response::Nothing           ) ,
-						Err(_) => Err( PeerErr::HandlerDead{ ctx } ) ,
+						Ok (_) => Ok ( Response::Nothing            ) ,
+						Err(_) => Err( PeerErr::HandlerDead { ctx } ) ,
 					}
 				};
 
 				Ok( task.boxed() )
 			}
 
-
-			ServiceHandler::Closure( c ) =>
+			ServiceHandler::Closure(c) =>
 			{
-				let mut a = c(&sid);
+				let mut a = c( &sid );
 
 				let task = async move
 				{
-					match a.send( msg ).await
+					match a.send(msg).await
 					{
-						Ok (_) => Ok ( Response::Nothing           ) ,
-						Err(_) => Err( PeerErr::HandlerDead{ ctx } ) ,
+						Ok (_) => Ok ( Response::Nothing            ) ,
+						Err(_) => Err( PeerErr::HandlerDead { ctx } ) ,
 					}
 				};
 
@@ -82,6 +80,7 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 			}
 		}
 	}
+
 
 
 	/// Call a Service.
@@ -90,7 +89,7 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 	//
 	fn call_service( &self, frame: Wf, ctx: PeerErrCtx )
 
-		-> Result< Pin<Box< dyn Future< Output=Result<Response<Wf>, PeerErr> > + Send >>, PeerErr >
+		-> Result<Pin<Box< dyn Future< Output = Result<Response<Wf>, PeerErr> > + Send >>, PeerErr>
 	{
 		trace!( "RelayMap: Incoming Call for relayed actor." );
 
@@ -98,13 +97,13 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 
 		match &*self.handler.lock()
 		{
-			ServiceHandler::Address( a ) => Ok( make_call( a.clone_box(), frame, ctx ).boxed() ),
-			ServiceHandler::Closure( c ) => Ok( make_call( c(&sid)      , frame, ctx ).boxed() ),
+			ServiceHandler::Address(a) => Ok( make_call( a.clone_box(), frame, ctx ).boxed() ) ,
+			ServiceHandler::Closure(c) => Ok( make_call( c( &sid )    , frame, ctx ).boxed() ) ,
 		}
 	}
 
 
-	fn services( &self ) -> Box<dyn Iterator<Item = &ServiceID> + '_ >
+	fn services( &self ) -> Box< dyn Iterator<Item = &ServiceID> + '_ >
 	{
 		Box::new( self.services.iter() )
 	}
@@ -117,22 +116,21 @@ impl<Wf: WireFormat> ServiceMap<Wf> for RelayMap<Wf>
 }
 
 
-#[ allow(clippy::needless_return) ]
+
+#[ allow( clippy::needless_return ) ]
 //
 async fn make_call<T, Wf: WireFormat + Send + 'static>( mut relay: Box<T>, frame: Wf, ctx: PeerErrCtx )
 
-	-> Result<Response<Wf>, PeerErr >
-
-	where T: Address<Call<Wf>, Error=ThesErr> + ?Sized
-
+	-> Result< Response<Wf>, PeerErr > where T: Address< Call<Wf>, Error = ThesErr > + ?Sized
 {
 	let cid        = frame.cid();
 	let ctx        = ctx.context( "Process incoming Call to relay".to_string() );
 	let peer_id    = ctx.peer_id;
 	let relay_id   = relay.id();
 	let relay_name = relay.name();
-	let relay_gone = PeerErr::RelayGone{ ctx, relay_id, relay_name };
+	let relay_gone = PeerErr::RelayGone { ctx, relay_id, relay_name };
 	let new_call   = Call::new( frame );
+
 
 	// Peer for relay still online.
 	// FIXME: use map_err when rustc supports it... currently relay_gone would have to be cloned.
@@ -143,7 +141,7 @@ async fn make_call<T, Wf: WireFormat + Send + 'static>( mut relay: Box<T>, frame
 
 		// For now can only be mailbox closed.
 		//
-		Err(_) => return Err( relay_gone ),
+		Err(_) => return Err( relay_gone )
 	};
 
 
@@ -156,22 +154,21 @@ async fn make_call<T, Wf: WireFormat + Send + 'static>( mut relay: Box<T>, frame
 		// Sending out call to relayed failed. This normally only happens if the connection
 		// was closed, or a network transport malfunctioned.
 		//
-		Err(_) => return Err( relay_gone ),
+		Err(_) => return Err( relay_gone )
 	};
 
 
 	// The channel was not dropped before resolving, so the relayed connection didn't close
 	// until we got a response.
 	//
-	let received = receiver.await
+	let received = receiver
 
+		.await
 		// This can only happen if the sender got dropped. Eg, if the remote relay goes down
 		// Inform peer that their call failed because we lost connection to the relay after
 		// it was sent out.
 		//
-		.map_err( |_| relay_gone )?
-	;
-
+		.map_err( |_| relay_gone )?;
 
 
 	match received
@@ -185,10 +182,10 @@ async fn make_call<T, Wf: WireFormat + Send + 'static>( mut relay: Box<T>, frame
 
 			// Put the old cid back!
 			//
-			resp.set_cid( cid );
+			resp.set_cid(cid);
 
-			Ok( Response::CallResponse(CallResponse::new(resp)) )
-		},
+			Ok( Response::CallResponse( CallResponse::new(resp) ) )
+		}
 
 		// The relayed remote had errors while processing the request, such as deserialization.
 		// Our own peer might send a Timeout error back as well.
@@ -198,7 +195,7 @@ async fn make_call<T, Wf: WireFormat + Send + 'static>( mut relay: Box<T>, frame
 			let wire_format = Peer::prep_error( cid, &e );
 
 			Ok( Response::WireFormat(wire_format) )
-		},
+		}
 	}
 }
 
@@ -220,10 +217,12 @@ impl<Wf> fmt::Debug for RelayMap<Wf>
 	{
 		write!( f, "RelayMap, handler: {}, services:\n{{\n", &*self.handler.lock() )?;
 
+
 		for sid in &self.services
 		{
 			writeln!( f, "\tsid: 0x{:02x}", sid )?;
 		}
+
 
 		write!( f, "}}" )
 	}

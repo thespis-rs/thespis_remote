@@ -1,14 +1,12 @@
 use
 {
-	crate :: { import::*           } ,
-	super :: { unique_id::UniqueID } ,
+	crate::import    :: *        ,
+	super::unique_id :: UniqueID ,
 };
 
 
-static SERVICES: SyncLazy<Mutex< HashMap<ServiceID, &'static str> >> = SyncLazy::new( ||
+static SERVICES: SyncLazy<Mutex< HashMap<ServiceID, &'static str> >> = SyncLazy::new( || Mutex::new( HashMap::new() ) );
 
-	Mutex::new( HashMap::new() )
-);
 
 /// A unique identifier for a service that is exposed to other processes. This will allow
 /// identifying the type to which the payload needs to be deserialized and the actor to which
@@ -30,6 +28,7 @@ pub struct ServiceID
 }
 
 
+
 impl ServiceID
 {
 	/// Seed the ServiceID. It might be data that will be hashed to generate the id.
@@ -41,7 +40,7 @@ impl ServiceID
 
 		debug_assert!( !inner.is_null(), "Hashing your namespace + typename generated a hash that is all zero's, which is a reserved value. Please slightly change either one." );
 
-		Self{ inner }
+		Self { inner }
 	}
 
 
@@ -50,7 +49,7 @@ impl ServiceID
 	//
 	pub fn null() -> Self
 	{
-		Self{ inner: UniqueID::null() }
+		Self { inner: UniqueID::null() }
 	}
 
 
@@ -66,7 +65,7 @@ impl ServiceID
 	//
 	pub fn full() -> Self
 	{
-		Self{ inner: UniqueID::full() }
+		Self { inner: UniqueID::full() }
 	}
 
 
@@ -85,7 +84,7 @@ impl ServiceID
 	{
 		let mut s = SERVICES.lock();
 
-		s.entry( sid ).or_insert( name );
+		s.entry(sid).or_insert( name );
 	}
 
 
@@ -100,9 +99,10 @@ impl ServiceID
 }
 
 
+
 /// Internally is also represented as Bytes, so you just get a copy.
 //
-impl From< ServiceID > for u64
+impl From<ServiceID> for u64
 {
 	fn from( sid: ServiceID ) -> u64
 	{
@@ -113,7 +113,7 @@ impl From< ServiceID > for u64
 
 /// The object will just keep the bytes as internal representation, no copies will be made
 //
-impl From< u64 > for ServiceID
+impl From<u64> for ServiceID
 {
 	fn from( bytes: u64 ) -> Self
 	{
@@ -128,12 +128,11 @@ impl fmt::Display for ServiceID
 	{
 		match Self::service_name( *self )
 		{
-			Some(name) => write!( f, "{}", name ),
-			None       => self.inner.fmt( f ),
+			Some( name ) => write!( f, "{}", name ) ,
+			None         => self.inner.fmt(f)       ,
 		}
 	}
 }
-
 
 
 impl fmt::Debug for ServiceID
@@ -142,8 +141,8 @@ impl fmt::Debug for ServiceID
 	{
 		match Self::service_name( *self )
 		{
-			Some(name) => write!( f, "ServiceID: {} ({:?})", name, self.inner ),
-			None       => self.inner.fmt( f ),
+			Some( name ) => write!( f, "ServiceID: {} ({:?})", name, self.inner ) ,
+			None         => self.inner.fmt(f)                                     ,
 		}
 	}
 }

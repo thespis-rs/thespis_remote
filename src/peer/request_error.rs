@@ -1,5 +1,6 @@
 use crate::{ import::*, * };
 
+
 /// Errors that happen on  processing requests. This type is not in the public API.
 /// Since both Peer and PeerErr are public and we don't want users to be able
 /// to send this type to peer, we wrap it.
@@ -44,13 +45,15 @@ use crate::{ import::*, * };
 //
 pub struct RequestError
 {
-	pub(crate) error: PeerErr
+	pub(crate) error: PeerErr,
 }
+
 
 impl Message for RequestError
 {
 	type Return = ();
 }
+
 
 
 /// Handler for errors that happened during request processing.
@@ -68,10 +71,9 @@ impl<Wf: WireFormat> Handler<RequestError> for Peer<Wf>
 		//
 		let cid = match msg.error.ctx().cid
 		{
-			Some(c) => c     ,
-			None    => return,
+			Some(c) => c      ,
+			None    => return ,
 		};
-
 
 		// Send errors back to the remote.
 		//
@@ -79,11 +81,11 @@ impl<Wf: WireFormat> Handler<RequestError> for Peer<Wf>
 		{
 			// TODO: need to decide what to do.
 			//
-			PeerErr::WireFormat{..} =>
+			PeerErr::WireFormat { .. } =>
 			{
 				// Report to remote and close connection as the stream is no longer coherent.
 				//
-				let err = ConnectionError::DeserializeWireFormat{ context: msg.error.remote_err() };
+				let err = ConnectionError::DeserializeWireFormat { context: msg.error.remote_err() };
 
 				// If the error happened in the codec, there won't be a cid, but if it happens
 				// while deserializing the actor message, we will already have a cid.
@@ -91,83 +93,103 @@ impl<Wf: WireFormat> Handler<RequestError> for Peer<Wf>
 				self.send_err( cid, &err, true ).await;
 			}
 
-
-			PeerErr::Deserialize{ ctx } =>
+			PeerErr::Deserialize { ctx } =>
 			{
 				// Report to remote and close connection as the stream is no longer coherent.
 				//
-				let err = ConnectionError::Deserialize{ sid: ctx.sid, cid: cid.into() };
+				let err = ConnectionError::Deserialize
+				{
+					sid: ctx.sid    ,
+					cid: cid.into() ,
+				};
 
 				// If the error happened in the codec, there won't be a cid, but if it happens
 				// while deserializing the actor message, we will already have a cid.
 				//
 				self.send_err( cid, &err, false ).await;
 			}
-
 
 			PeerErr::Spawn { ctx } =>
 			{
 				// Report to remote and close connection. When we can't spawn, we can't process
 				// any more incoming message, so it seems sensible to close the connection.
 				//
-				let err = ConnectionError::InternalServerError{ sid: ctx.sid, cid: cid.into() };
+				let err = ConnectionError::InternalServerError
+				{
+					sid: ctx.sid    ,
+					cid: cid.into() ,
+				};
 
 				self.send_err( cid, &err, true ).await;
 			}
 
-
-			  PeerErr::RelayGone  { ctx, .. }
-			| PeerErr::NoHandler  { ctx     }
-			| PeerErr::HandlerDead{ ctx     } =>
+			PeerErr::RelayGone   { ctx, .. }  |
+			PeerErr::NoHandler   { ctx     }  |
+			PeerErr::HandlerDead { ctx     } =>
 			{
 				// Report to remote, we don't close the connection because we might expose other
 				// services that are still operational, or the actor might be in the process of
 				// being restarted.
 				//
-				let err = ConnectionError::InternalServerError{ sid: ctx.sid, cid: cid.into() };
+				let err = ConnectionError::InternalServerError
+				{
+					sid: ctx.sid    ,
+					cid: cid.into() ,
+				};
 
 				self.send_err( cid, &err, false ).await;
 			}
-
 
 			// This means we fail to serialize the response of a call. This is no error from the
 			// remote, but from the local process.
 			//
-			PeerErr::Serialize{ ctx } =>
+			PeerErr::Serialize { ctx } =>
 			{
 				// Report to remote, we don't close the connection because this might work again later.
 				//
-				let err = ConnectionError::InternalServerError{ sid: ctx.sid, cid: cid.into() };
+				let err = ConnectionError::InternalServerError
+				{
+					sid: ctx.sid    ,
+					cid: cid.into() ,
+				};
 
 				self.send_err( cid, &err, false ).await;
 			}
 
-
-			PeerErr::UnknownService{ ctx } =>
+			PeerErr::UnknownService { ctx } =>
 			{
 				// This is not fatal, NOT closing the connection.
 				//
-				let err = ConnectionError::UnknownService{ sid: ctx.sid, cid: cid.into() };
+				let err = ConnectionError::UnknownService
+				{
+					sid: ctx.sid    ,
+					cid: cid.into() ,
+				};
 
 				self.send_err( cid, &err, false ).await;
 			}
 
-
-			PeerErr::PubSubNoCall{ ctx } =>
+			PeerErr::PubSubNoCall { ctx } =>
 			{
 				// This is not fatal, NOT closing the connection.
 				//
-				let err = ConnectionError::PubSubNoCall{ sid: ctx.sid, cid: cid.into() };
+				let err = ConnectionError::PubSubNoCall
+				{
+					sid: ctx.sid    ,
+					cid: cid.into() ,
+				};
 
 				self.send_err( cid, &err, false ).await;
 			}
-
 
 			// We shouldn't accept any other errors unknowingly.
 			// Especially we log the error above the match, so if there is other
 			// error types, we really need to add the variant to the match.
 			//
-			e => { unreachable!( "{}", e ) }
+			e =>
+			{
+				unreachable!( "{}", e )
+			}
 		}
 
 	}.boxed() }

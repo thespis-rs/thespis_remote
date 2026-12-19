@@ -11,60 +11,54 @@ pub(crate) mod app          ;
 
 use
 {
-	connect_form :: { ConnectForm, ConnSubmitEvt, ConnResetEvt                        } ,
-	chat_form    :: { ChatForm, ChatSubmitEvt, ChatResetEvt                           } ,
 	app          :: { App, Connected, Disconnect                                      } ,
-	chat_window  :: { ChatWindow, NewUser, UserLeft, AnnounceNick, ChatMsg, PrintHelp } ,
-	user         :: { ChangeNick, UserInfo, User                                      } ,
+	chat_form    :: { ChatForm, ChatResetEvt, ChatSubmitEvt                           } ,
+	chat_window  :: { AnnounceNick, ChatMsg, ChatWindow, NewUser, PrintHelp, UserLeft } ,
+	connect_form :: { ConnResetEvt, ConnSubmitEvt, ConnectForm                        } ,
+	user         :: { ChangeNick, User, UserInfo                                      } ,
 };
+
+
 
 mod import
 {
 	pub(crate) use
 	{
-		async_executors      :: { Bindgen                                                               } ,
-		web_sys              :: { *, console::log_1 as dbg                                              } ,
-		ws_stream_wasm       :: { *                                                                     } ,
-		futures              :: { prelude::*, stream::SplitStream, select, future::ready, FutureExt     } ,
-		futures              :: { channel::{ mpsc::{ unbounded, UnboundedReceiver, UnboundedSender } }  } ,
-		futures              :: { task::LocalSpawnExt                                                   } ,
-		tracing              :: { *                                                                     } ,
-		web_sys              :: { Event, HtmlElement                                                    } ,
-		wasm_bindgen         :: { prelude::*, JsCast                                                    } ,
-		gloo_events          :: { EventListener, EventListenerOptions                                   } ,
-		std                  :: { rc::Rc, convert::{TryInto, TryFrom}, cell::RefCell, io, sync::Arc     } ,
-		std                  :: { task::*, pin::Pin, collections::HashMap, panic                        } ,
-		regex                :: { Regex                                                                 } ,
-		js_sys               :: { Date, Math                                                            } ,
-		pin_utils            :: { pin_mut                                                               } ,
-		wasm_bindgen_futures :: { spawn_local                                                           } ,
+		async_executors      :: Bindgen                                                                             ,
+		futures              :: { channel::mpsc::{ unbounded, UnboundedReceiver, UnboundedSender }, future::ready } ,
+		futures              :: { prelude::*, select, stream::SplitStream, task::LocalSpawnExt, FutureExt         } ,
+		gloo_events          :: { EventListener, EventListenerOptions                                             } ,
+		js_sys               :: { Date, Math                                                                      } ,
+		pin_utils            :: pin_mut                                                                             ,
+		regex                :: Regex                                                                               ,
+		std                  :: { cell::RefCell, collections::HashMap, convert::{ TryFrom, TryInto }              } ,
+		std                  :: { io, panic, pin::Pin, rc::Rc, sync::Arc, task::*                                 } ,
+		tracing              :: *                                                                                   ,
+		wasm_bindgen         :: { prelude::*, JsCast                                                              } ,
+		wasm_bindgen_futures :: spawn_local                                                                         ,
+		web_sys              :: { *, console::log_1 as dbg, Event, HtmlElement                                    } ,
+		ws_stream_wasm       :: *                                                                                   ,
 
-		chat_format         :: { * } ,
-		thespis             :: { Message, Actor, Handler, Return, ReturnNoSend, Address, async_fn, async_fn_local } ,
-		thespis_impl        :: { Addr, WeakAddr                                                                   } ,
-		thespis_remote      :: { CborWF, PeerEvent, Peer, ServiceMap, WireFormat                                  } ,
-		pharos              :: { Observable, ObserveConfig, Events                                                } ,
+		chat_format    :: *                                                                                    ,
+		pharos         :: { Events, Observable, ObserveConfig                                                } ,
+		thespis        :: { async_fn, async_fn_local, Actor, Address, Handler, Message, Return, ReturnNoSend } ,
+		thespis_impl   :: { Addr, WeakAddr                                                                   } ,
+		thespis_remote :: { CborWF, Peer, PeerEvent, ServiceMap, WireFormat                                  } ,
 	};
 }
+
+
 
 use
 {
 	// tracing_subscriber::fmt,
 	// tracing_subscriber_wasm::MakeConsoleWriter,
+	tracing_subscriber::fmt::format :: Pretty                                   ,
+	tracing_subscriber::fmt::time   :: UtcTime                                  ,
+	tracing_subscriber::prelude     :: *                                        ,
+	tracing_web                     :: { performance_layer, MakeConsoleWriter } ,
 
-	tracing_web::{MakeConsoleWriter, performance_layer},
-	tracing_subscriber::fmt::format::Pretty,
-	tracing_subscriber::fmt::time::UtcTime,
-	tracing_subscriber::prelude::*,
-
-
-	crate::
-	{
-		import::*,
-		e_handler::*,
-		color::*,
-		user_list::*,
-	}
+	crate :: { import::*, color::*, e_handler::*, user_list::* } ,
 };
 
 
@@ -103,20 +97,14 @@ pub async fn main() -> Result<(), JsValue>
 		.without_time()
 		.with_writer(MakeConsoleWriter) // write events to the console
 		;
-	let perf_layer = performance_layer()
-		.with_details_from_fields(Pretty::default());
+	let perf_layer = performance_layer().with_details_from_fields( Pretty::default() );
 
-	tracing_subscriber::registry()
-		.with(fmt_layer)
-		.with(perf_layer)
-		.init(); // Install these as subscribers to tracing events
-
-
+	tracing_subscriber::registry().with( fmt_layer ).with( perf_layer ).init(); // Install these as subscribers to tracing events
 
 	let (app_addr, app_mb) = Addr::builder( "App" ).build();
-	let app = App::new( app_addr);
+	let app                = App::new( app_addr );
 
-	app_mb.start_local( app ).await;
+	app_mb.start_local(app).await;
 
 	info!( "main function ends" );
 
@@ -125,22 +113,18 @@ pub async fn main() -> Result<(), JsValue>
 
 
 
-
-
-
-
 pub(crate) fn document() -> Document
 {
-	let window = web_sys::window().expect_throw( "no global `window` exists");
+	let window = web_sys::window().expect_throw( "no global `window` exists" );
 
 	window.document().expect_throw( "should have a document on window" )
 }
 
+
 pub(crate) fn get_id( id: &str ) -> Element
 {
-	document().get_element_by_id( id ).expect_throw( &format!( "find {}", id ) )
+	document().get_element_by_id(id).expect_throw( &format!( "find {}", id ) )
 }
-
 
 
 
@@ -152,32 +136,12 @@ pub(crate) fn random_name() -> &'static str
 	// it uses the rand crate which doesn't support wasm for now, so we're just using
 	// a small sample.
 	//
-	let list = vec!
-	[
-			"Aleeza"
-		, "Aoun"
-		, "Arya"
-		, "Azaan"
-		, "Ebony"
-		, "Emke"
-		, "Elena"
-		, "Hafsa"
-		, "Hailie"
-		, "Inaaya"
-		, "Iqra"
-		, "Kobi"
-		, "Noor"
-		, "Nora"
-		, "Nuala"
-		, "Orin"
-		, "Pippa"
-		, "Rhuaridh"
-		, "Salah"
-		, "Susheela"
-		, "Teya"
+	let list = vec![
+		"Aleeza", "Aoun", "Arya", "Azaan", "Ebony", "Emke", "Elena", "Hafsa", "Hailie", "Inaaya", "Iqra", "Kobi", "Noor",
+		"Nora", "Nuala", "Orin", "Pippa", "Rhuaridh", "Salah", "Susheela", "Teya",
 	];
 
 	// pick one
 	//
-	list[ Math::floor( Math::random() * list.len() as f64 ) as usize ]
+	list[Math::floor( Math::random() * list.len() as f64 ) as usize]
 }

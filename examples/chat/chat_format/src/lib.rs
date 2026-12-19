@@ -2,28 +2,20 @@ pub mod import
 {
 	pub use
 	{
-		thespis             :: { *                      } ,
-		thespis_remote      :: { *                      } ,
-		bytes               :: { Bytes, BytesMut        } ,
-		serde               :: { Serialize, Deserialize } ,
+		bytes          :: { Bytes, BytesMut        } ,
+		serde          :: { Deserialize, Serialize } ,
+		thespis        :: *                          ,
+		thespis_remote :: *                          ,
 
-		std::
-		{
-			fmt,
-			ops     :: Deref               ,
-			net     :: SocketAddr          ,
-			convert :: TryFrom             ,
-			future  :: Future              ,
-			pin     :: Pin                 ,
-			error   :: Error as ErrorTrait ,
-		},
+		std :: { convert::TryFrom, error::Error as ErrorTrait, fmt     } ,
+		std :: { future::Future, net::SocketAddr, ops::Deref, pin::Pin } ,
 
 		futures::
 		{
-			channel :: { mpsc                                                                    } ,
-			compat  :: { Compat01As03Sink, Stream01CompatExt, Sink01CompatExt, Future01CompatExt } ,
-			stream  :: { StreamExt, SplitSink, SplitStream                                       } ,
-			future  :: { FutureExt                                                               } ,
+			channel :: mpsc                                                                        ,
+			compat  :: { Compat01As03Sink, Future01CompatExt, Sink01CompatExt, Stream01CompatExt } ,
+			future  :: FutureExt                                                                   ,
+			stream  :: { SplitSink, SplitStream, StreamExt                                       } ,
 		},
 	};
 }
@@ -32,7 +24,9 @@ pub mod import
 use import::*;
 
 pub mod error;
+
 pub use error::*;
+
 
 /// Services exposed by the server
 //
@@ -40,9 +34,10 @@ pub use error::*;
 #[ derive( Serialize, Deserialize, Debug, Clone ) ] pub struct SetNick   { pub nick: String }
 #[ derive( Serialize, Deserialize, Debug, Clone ) ] pub struct Join      { pub nick: String }
 
-impl Message for Join       { type Return = Result<Welcome, ChatErr> ; }
-impl Message for SetNick    { type Return = Result<()     , ChatErr> ; }
-impl Message for NewChatMsg { type Return = ()                       ; }
+impl Message for Join       { type Return = Result< Welcome, ChatErr > ; }
+impl Message for SetNick    { type Return = Result< ()     , ChatErr > ; }
+impl Message for NewChatMsg { type Return = ()                         ; }
+
 
 /// Services exposed by clients
 //
@@ -50,13 +45,30 @@ impl Message for NewChatMsg { type Return = ()                       ; }
 //
 pub enum ServerMsg
 {
-	ChatMsg     { time: i64, sid: usize, txt: String   } ,
-	UserJoined  { time: i64, nick : String, sid: usize } ,
-	UserLeft    { time: i64, sid: usize                } ,
-	NickChanged { time: i64, sid: usize, nick: String  } ,
+	ChatMsg
+	{
+		time: i64, sid: usize, txt: String
+	},
+	UserJoined
+	{
+		time: i64, nick: String, sid: usize
+	},
+	UserLeft
+	{
+		time: i64, sid: usize
+	},
+	NickChanged
+	{
+		time: i64, sid: usize, nick: String
+	},
 }
 
-impl Message for ServerMsg { type Return = (); }
+
+
+impl Message for ServerMsg
+{
+	type Return = ();
+}
 
 
 /// Response type for a successful join
@@ -65,14 +77,17 @@ impl Message for ServerMsg { type Return = (); }
 //
 pub struct Welcome
 {
-	pub time : i64,
-	pub sid  : usize,
-	pub users: Vec<(usize,String)>,
-	pub txt  : String
+	pub time : i64                  ,
+	pub sid  : usize                ,
+	pub users: Vec<(usize, String)> ,
+	pub txt  : String               ,
 }
 
-impl Message for Welcome { type Return = (); }
 
+impl Message for Welcome
+{
+	type Return = ();
+}
 
 
 service_map!
@@ -89,4 +104,3 @@ service_map!
 	wire_format: CborWF                    ;
 	services   : Join, SetNick, NewChatMsg ;
 );
-

@@ -65,7 +65,6 @@
 ///    pub struct RemoteAddr{...}
 /// }
 /// ```
-///
 //
 #[ macro_export ]
 //
@@ -137,8 +136,8 @@ pub trait Service
 	// at later stage we can have certainty here, then replace this comment with a proof of why
 	// we need which one.
 	//
-	where  Self                    : Message + Serialize + DeserializeOwned,
-         <Self as Message>::Return:           Serialize + DeserializeOwned,
+	where  Self                    : Message + Serialize + DeserializeOwned ,
+         <Self as Message>::Return:           Serialize + DeserializeOwned ,
 {
 	/// The unique service id. It needs to be static. You can create runtime static data with
 	/// lazy_static or OnceCell. That way it will only have to be generated once per service per
@@ -236,8 +235,8 @@ impl fmt::Debug for Services
 
 				match handler.name().is_empty()
 				{
-					true  => write!( f, "id({})", &handler.id() )?,
-					false => write!( f, "id({}), name({})", &handler.id(), &handler.name() )?,
+					true  => write!( f, "id({})"          , &handler.id()                  )? ,
+					false => write!( f, "id({}), name({})", &handler.id(), &handler.name() )? ,
 				};
 			}
 
@@ -323,8 +322,8 @@ impl Services
 	//
 	pub fn register_handler<S>( &mut self, handler: BoxAddress<S, ThesErr> )
 
-		where  S                    : Service,
-		      <S as Message>::Return: Serialize + DeserializeOwned,
+		where  S                    : Service                      ,
+		      <S as Message>::Return: Serialize + DeserializeOwned ,
 	{
 		self.handlers.insert( <S as Service>::sid(), Mutex::new(Box::new( handler )) );
 	}
@@ -335,14 +334,14 @@ impl Services
 	//
 	fn call_service_gen<S>
 	(
-		    msg      :  $wf                   ,
-		    receiver : &Box< dyn Any + Send > ,
-		mut ctx      :  PeerErrCtx            ,
+		    msg     :  $wf                   ,
+		    receiver: &Box< dyn Any + Send > ,
+		mut ctx     :  PeerErrCtx            ,
 
 	) -> Result< Pin<Box< dyn Future< Output=Result<Response<$wf>, PeerErr> > + Send >>, PeerErr >
 
-		where  S                    : Service + Send,
-		      <S as Message>::Return: Serialize + DeserializeOwned + Send + ,
+		where  S                    : Service + Send                      ,
+		      <S as Message>::Return: Serialize + DeserializeOwned + Send ,
 
 	{
 		let sid = <S as Service>::sid();
@@ -351,8 +350,8 @@ impl Services
 		//
 		let message: S = match des( &msg.msg() )
 		{
-			Ok (x) => x,
-			Err(_) => return Err( PeerErr::Deserialize{ ctx } )
+			Ok (x) => x                                         ,
+			Err(_) => return Err( PeerErr::Deserialize{ ctx } ) ,
 		};
 
 
@@ -464,8 +463,8 @@ impl ServiceMap<$wf> for Services
 					//
 					let message: $services = match des( &msg.msg() )
 					{
-						Ok (x) => x,
-						Err(_) => return Err( PeerErr::Deserialize{ ctx } ),
+						Ok (x) => x                                         ,
+						Err(_) => return Err( PeerErr::Deserialize{ ctx } ) ,
 					};
 
 
@@ -477,8 +476,8 @@ impl ServiceMap<$wf> for Services
 					{
 						match rec.send( message ).await
 						{
-							Ok (_) => Ok ( Response::Nothing                 ),
-							Err(_) => Err( PeerErr::HandlerDead{ ctx } ),
+							Ok (_) => Ok ( Response::Nothing           ) ,
+							Err(_) => Err( PeerErr::HandlerDead{ ctx } ) ,
 						}
 
 					}.boxed() )
@@ -504,9 +503,9 @@ impl ServiceMap<$wf> for Services
 	//
 	fn call_service
 	(
-		&self              ,
-		msg   : $wf        ,
-		ctx   : PeerErrCtx ,
+		&self           ,
+		msg: $wf        ,
+		ctx: PeerErrCtx ,
 
 	) -> Result< Pin<Box< dyn Future< Output=Result<Response<$wf>, PeerErr> > + Send >>, PeerErr >
 	{
@@ -587,8 +586,8 @@ impl RemoteAddr
 	//
 	fn build_wf<S>( msg: S, cid: ConnID ) -> Result< $wf, PeerErr >
 
-		where  S                    : Service + Send,
-		      <S as Message>::Return: Serialize + DeserializeOwned + Send,
+		where  S                    : Service + Send                      ,
+		      <S as Message>::Return: Serialize + DeserializeOwned + Send ,
 
 	{
 		let sid = <S as Service>::sid();
@@ -617,8 +616,8 @@ impl RemoteAddr
 	//
 	fn build_call<S>( msg: S ) -> Result< Call<$wf>, PeerErr >
 
-		where  S                    : Service + Send,
-		      <S as Message>::Return: Serialize + DeserializeOwned + Send,
+		where  S                    : Service + Send                      ,
+		      <S as Message>::Return: Serialize + DeserializeOwned + Send ,
 
 	{
 		let sid = <S as Service>::sid();
@@ -649,8 +648,8 @@ impl RemoteAddr
 
 impl<S> Address<S> for RemoteAddr
 
-	where  S                    : Service + Send,
-	      <S as Message>::Return: Serialize + DeserializeOwned + Send,
+	where  S                    : Service + Send                      ,
+	      <S as Message>::Return: Serialize + DeserializeOwned + Send ,
 
 {
 	/// Call a remote actor.
@@ -699,11 +698,11 @@ impl<S> Address<S> for RemoteAddr
 			{
 				let ctx = PeerErrCtx
 				{
-					context  : Some( "Peer stopped before receiving response from remote call".to_string() ) ,
-					peer_id  : self.peer.id().into()                                                         ,
-					peer_name: self.peer.name().into()                                                       ,
-					sid      : <S as Service>::sid().into()                                                  ,
-					cid      : None                                                                          ,
+					context  : Some( "Peer stopped before receiving response from remote call".to_string() ),
+					peer_id  : self.peer.id()        .into() ,
+					peer_name: self.peer.name()      .into() ,
+					sid      : <S as Service>::sid() .into() ,
+					cid      : None                          ,
 				};
 
 				PeerErr::ConnectionClosed{ ctx }
@@ -726,10 +725,10 @@ impl<S> Address<S> for RemoteAddr
 						let ctx = PeerErrCtx
 						{
 							context  : Some( "Response to call from remote actor".to_string() ) ,
-							peer_id  : self.peer.id().into()                                    ,
-							peer_name: self.peer.name().into()                                  ,
-							sid      : <S as Service>::sid().into()                             ,
-							cid      : resp.cid().into()                                        ,
+							peer_id  : self.peer.id()        .into()                            ,
+							peer_name: self.peer.name()      .into()                            ,
+							sid      : <S as Service>::sid() .into()                            ,
+							cid      : resp.cid()            .into()                            ,
 						};
 
 						PeerErr::Deserialize{ ctx }
@@ -745,10 +744,10 @@ impl<S> Address<S> for RemoteAddr
 				let mut ctx = PeerErrCtx
 				{
 					context  : Some( "Remote could not process our message".to_string() ) ,
-					peer_id  : self.peer.id().into()                                      ,
-					peer_name: self.peer.name().into()                                    ,
-					sid      : <S as Service>::sid().into()                               ,
-					cid      : None                                                       ,
+					peer_id  : self.peer.id()        .into()                              ,
+					peer_name: self.peer.name()      .into()                              ,
+					sid      : <S as Service>::sid() .into()                              ,
+					cid      : None,
 				};
 
 				match err
@@ -794,8 +793,8 @@ impl<S> Address<S> for RemoteAddr
 
 impl<S> Sink<S> for RemoteAddr
 
-	where  S                    : Service + Send,
-	      <S as Message>::Return: Serialize + DeserializeOwned + Send,
+	where  S                    : Service + Send                      ,
+	      <S as Message>::Return: Serialize + DeserializeOwned + Send ,
 
 {
 	type Error = PeerErr;

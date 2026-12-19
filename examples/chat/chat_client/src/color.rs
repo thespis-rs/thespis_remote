@@ -1,7 +1,6 @@
-#![ allow( dead_code )]
+#![ allow( dead_code ) ]
 
 use crate::import::*;
-
 
 
 #[ derive( Debug, Copy, Clone ) ]
@@ -15,21 +14,23 @@ pub struct Color
 }
 
 
+
 impl Color
 {
 	pub fn new( r: u8, g: u8, b: u8, a: u8 ) -> Self
 	{
-		Self{ r, g, b, a }
+		Self { r, g, b, a }
 	}
+
 
 	pub fn random() -> Self
 	{
 		Self
 		{
-			r: ( Math::random() * 255_f64 ) as u8,
-			g: ( Math::random() * 255_f64 ) as u8,
-			b: ( Math::random() * 255_f64 ) as u8,
-			a: ( Math::random() * 255_f64 ) as u8,
+			r: (Math::random() * 255_f64) as u8 ,
+			g: (Math::random() * 255_f64) as u8 ,
+			b: (Math::random() * 255_f64) as u8 ,
+			a: (Math::random() * 255_f64) as u8 ,
 		}
 	}
 
@@ -39,6 +40,7 @@ impl Color
 	pub fn light( self ) -> Self
 	{
 		if self.is_dark() { self.invert() }
+
 		else { self }
 	}
 
@@ -48,6 +50,7 @@ impl Color
 	pub fn dark( self ) -> Self
 	{
 		if self.is_light() { self.invert() }
+
 		else { self }
 	}
 
@@ -98,12 +101,15 @@ impl Color
 }
 
 
-#[ cfg(test) ]
+
+#[ cfg( test ) ]
+//
 mod tests
 {
 	use super::*;
 
-	#[test]
+
+	#[ test ]
 	//
 	fn padding()
 	{
@@ -112,5 +118,3 @@ mod tests
 		assert_eq!( "#010101", c.to_css() );
 	}
 }
-
-

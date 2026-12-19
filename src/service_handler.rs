@@ -1,23 +1,25 @@
-use crate :: { import::*, * };
-
+use crate::{ import::*, * };
 
 
 /// Convenience trait specifying that some address can deliver both the wire format and peer::Call messages.
 //
 pub trait Relay<Wf>
 
-	where Wf  : WireFormat,
-	      Self: Address<Wf, Error=ThesErr> + Address<Call<Wf>, Error=ThesErr> + Send,
+	where Wf  : WireFormat                                                                 ,
+	      Self: Address<Wf, Error = ThesErr> + Address< Call<Wf>, Error = ThesErr > + Send ,
+
 {}
+
 
 impl<T, Wf> Relay<Wf> for T
 
-	where Wf  : WireFormat,
-	      Self: Address<Wf, Error=ThesErr> + Address<Call<Wf>, Error=ThesErr> + Send,
+	where Wf  : WireFormat                                                                 ,
+	      Self: Address<Wf, Error = ThesErr> + Address< Call<Wf>, Error = ThesErr > + Send ,
+
 {}
 
 
-pub type RelayClosure<Wf> = Box< dyn Fn( &ServiceID ) -> Box<dyn Relay<Wf>> + Send>;
+pub type RelayClosure<Wf> = Box< dyn Fn(&ServiceID) -> Box< dyn Relay<Wf> > + Send >;
 
 
 /// A wrapper type to be able to pass both an BoxAddress or a closure to RelayMap.
@@ -39,7 +41,7 @@ pub enum ServiceHandler<Wf>
 {
 	/// A Box<dyn Address<Relay>>
 	//
-	Address( Box<dyn Relay<Wf>> ),
+	Address( Box< dyn Relay<Wf> > ),
 
 	/// A closure that yields an Address.
 	//
@@ -47,22 +49,20 @@ pub enum ServiceHandler<Wf>
 }
 
 
-
-impl<Wf> From< Box<dyn Relay<Wf>> > for ServiceHandler<Wf>
+impl<Wf> From<Box< dyn Relay<Wf> >> for ServiceHandler<Wf>
 {
-	fn from( addr: Box<dyn Relay<Wf>> ) -> Self
+	fn from( addr: Box< dyn Relay<Wf> > ) -> Self
 	{
 		ServiceHandler::Address( addr )
 	}
 }
 
 
-
 impl<Wf> From< RelayClosure<Wf> > for ServiceHandler<Wf>
 {
 	fn from( cl: RelayClosure<Wf> ) -> Self
 	{
-		ServiceHandler::Closure( cl )
+		ServiceHandler::Closure(cl)
 	}
 }
 
@@ -76,23 +76,26 @@ impl<Wf> fmt::Debug for ServiceHandler<Wf>
 	{
 		write!( f, "ServiceHandler: " )?;
 
+
 		match self
 		{
-			Self::Closure(_) => { write!( f, "Closure" )?; }
-
-			Self::Address(a) =>
+			Self::Closure(_) =>
 			{
-				match a.name().is_empty()
-				{
-					true  => write!( f, "Address: id: {}", a.id()                       )? ,
-					false => write!( f, "Address: id: {}, name: {:?}", a.id(), a.name() )? ,
-				}
+				write!( f, "Closure" )?;
+			}
+
+			Self::Address(a) => match a.name().is_empty()
+			{
+				true  => write!( f, "Address: id: {}"            , a.id()           )? ,
+				false => write!( f, "Address: id: {}, name: {:?}", a.id(), a.name() )? ,
 			}
 		};
+
 
 		Ok(())
 	}
 }
+
 
 
 impl<Wf> fmt::Display for ServiceHandler<Wf>
@@ -102,8 +105,3 @@ impl<Wf> fmt::Display for ServiceHandler<Wf>
 		fmt::Debug::fmt( &self, f )
 	}
 }
-
-
-
-
-

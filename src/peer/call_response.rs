@@ -30,7 +30,7 @@ impl<Wf> CallResponse<Wf>
 	//
 	pub fn new( msg: Wf ) -> Self
 	{
-		Self{ msg }
+		Self { msg }
 	}
 }
 
@@ -39,13 +39,14 @@ impl<Wf> CallResponse<Wf>
 /// Handler for outgoing CallResponse. Compared to simply sending out, this will notify the
 /// backpressure that we are done to free a slot for new requests.
 //
-impl<Wf: WireFormat + Send + 'static> Handler<CallResponse<Wf>> for Peer<Wf>
+impl<Wf: WireFormat + Send + 'static> Handler< CallResponse<Wf> > for Peer<Wf>
 {
-	#[async_fn] fn handle( &mut self, wrap: CallResponse<Wf> ) -> <CallResponse<Wf> as Message>::Return
+	#[ async_fn ] fn handle( &mut self, wrap: CallResponse<Wf> ) -> <CallResponse<Wf> as Message>::Return
 	{
 		trace!( "{}: sending OUT CallResponse", self.identify() );
 
 		let res = self.send_msg( wrap.msg ).await;
+
 
 		if self.backpressure.is_some()
 		{
@@ -53,6 +54,7 @@ impl<Wf: WireFormat + Send + 'static> Handler<CallResponse<Wf>> for Peer<Wf>
 
 			drop( self.permits.pop() );
 		}
+
 
 		res
 	}

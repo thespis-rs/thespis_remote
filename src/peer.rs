@@ -1,56 +1,59 @@
 //! The peer module holds everything that deals with managing a remote connection over which
 //! actor messages can be sent and received.
 //
-use crate :: { import::*, * };
+use crate::{ import::*, * };
 
+    mod call             ;
+    mod call_response    ;
+    mod close_connection ;
+    mod connection_error ;
+    mod in_call          ;
+    mod in_call_response ;
+    mod in_conn_err      ;
+    mod in_send          ;
+    mod listen_incoming  ;
+    mod peer_err         ;
+    mod peer_event       ;
+pub mod request_error    ;
+    mod response         ;
+    mod timeout          ;
 
-    mod call              ;
-    mod call_response     ;
-    mod close_connection  ;
-    mod connection_error  ;
-    mod in_call           ;
-    mod in_call_response  ;
-    mod in_conn_err       ;
-    mod in_send           ;
-    mod listen_incoming   ;
-    mod peer_err          ;
-    mod peer_event        ;
-pub mod request_error     ;
-    mod response          ;
-    mod timeout           ;
-
-pub use call              :: { Call                } ;
-pub use call_response     :: { CallResponse        } ;
-pub use close_connection  :: { CloseConnection     } ;
-pub use connection_error  :: { ConnectionError     } ;
-pub use peer_err          :: { PeerErr, PeerErrCtx } ;
-pub use peer_event        :: { PeerEvent           } ;
-    use request_error     :: { RequestError        } ;
-pub use response          :: { Response            } ;
-    use timeout           :: { Timeout             } ;
+pub use call             :: Call                    ;
+pub use call_response    :: CallResponse            ;
+pub use close_connection :: CloseConnection         ;
+pub use connection_error :: ConnectionError         ;
+pub use peer_err         :: { PeerErr, PeerErrCtx } ;
+pub use peer_event       :: PeerEvent               ;
+    use request_error    :: RequestError            ;
+pub use response         :: Response                ;
+    use timeout          :: Timeout                 ;
 
 
 // Reduce trait bound boilerplate, since we have to repeat them all over
 //
 /// Trait bounds for the stream of incoming messages
 //
-pub trait BoundsIn<Wf: WireFormat> : 'static + Stream< Item = Result<Wf, WireErr> > + Unpin + Send {}
+pub trait BoundsIn<Wf: WireFormat>: 'static + Stream< Item = Result<Wf, WireErr> > + Unpin + Send {}
+
 
 /// Trait bounds for the Sink of outgoing messages.
 //
-pub trait BoundsOut<Wf: WireFormat>: 'static + Sink<Wf, Error=WireErr > + Unpin + Send {}
+pub trait BoundsOut<Wf: WireFormat>: 'static + Sink<Wf, Error = WireErr> + Unpin + Send {}
 
 
 impl<T, Wf> BoundsIn<Wf> for T
 
 	where T : 'static + Stream< Item = Result<Wf, WireErr> > + Unpin + Send ,
 	      Wf: WireFormat                                                    ,
+
 {}
+
 
 impl<T, Wf> BoundsOut<Wf> for T
 
-	where T : 'static + Sink<Wf, Error=WireErr > + Unpin + Send ,
-	      Wf: WireFormat                                        ,
+	where T : 'static + Sink<Wf, Error = WireErr> + Unpin + Send ,
+	      Wf: WireFormat                                         ,
+
 {}
 
 
@@ -138,7 +141,6 @@ impl<T, Wf> BoundsOut<Wf> for T
 /// Any errors that occur which do not hint that the stream has become corrupted will not close the
 /// connection. When a connection is closed, just drop all addresses you hold to the peer to allow
 /// it to be dropped, create a new connection and a new peer.
-///
 //
 #[ derive( Actor ) ]
 //
@@ -146,7 +148,7 @@ pub struct Peer<Wf: 'static + WireFormat = CborWF>
 {
 	/// The sink
 	//
-	outgoing: Option< Box<dyn BoundsOut<Wf>> >,
+	outgoing: Option<Box< dyn BoundsOut<Wf> >>,
 
 	/// This is needed so that the loop listening to the incoming stream can send messages to this actor.
 	/// The loop runs in parallel of the rest of the actor, yet processing incoming messages need mutable
@@ -161,17 +163,17 @@ pub struct Peer<Wf: 'static + WireFormat = CborWF>
 	// it's a royal PITA not to have these directly available. Keeping them after the addr is gone also means
 	// better error messages.
 	//
-	id  : usize,
-	name: Arc<str>,
+	id  : usize    ,
+	name: Arc<str> ,
 
 	/// Information required to process incoming messages. The first element is a boxed Receiver, and the second is
 	/// the service map that takes care of this service type.
 	//
-	services: HashMap< ServiceID, Arc<dyn ServiceMap<Wf>> >,
+	services: HashMap<ServiceID, Arc< dyn ServiceMap<Wf> >>,
 
 	/// We use oneshot channels to give clients a future that will resolve to their response.
 	//
-	responses: HashMap< ConnID, oneshot::Sender<Result<Wf, ConnectionError>> >,
+	responses: HashMap<ConnID, oneshot::Sender< Result<Wf, ConnectionError> >>,
 
 	/// The pharos allows us to have observers.
 	//
@@ -183,7 +185,7 @@ pub struct Peer<Wf: 'static + WireFormat = CborWF>
 
 	// Respect a maximum of in flight requests.
 	//
-	backpressure: Option<Arc< Semaphore >>,
+	backpressure: Option< Arc<Semaphore> >,
 
 	// Store the permits, release on drop.
 	//
@@ -191,11 +193,14 @@ pub struct Peer<Wf: 'static + WireFormat = CborWF>
 
 	// All spawned requests will be collected here.
 	//
-	nursery_stream: Option<JoinHandle<Result<Response<Wf>, PeerErr>>>,
+	nursery_stream: Option<JoinHandle< Result<Response<Wf>, PeerErr> >>,
 
 	// All spawned requests will be collected here.
 	//
-	nursery: Nursery<Arc< dyn SpawnHandle<Result<Response<Wf>, PeerErr>> + Send + Sync + 'static >, Result<Response<Wf>, PeerErr>>,
+	nursery: Nursery<
+		Arc< dyn SpawnHandle< Result<Response<Wf>, PeerErr> > + Send + Sync + 'static > ,
+		Result<Response<Wf>, PeerErr>                                                   ,
+	>,
 
 	// Set by close connection. We no longer want to process any messages after this.
 	//
@@ -208,7 +213,6 @@ pub struct Peer<Wf: 'static + WireFormat = CborWF>
 	//
 	conn_id_counter: AtomicU64,
 
-
 	// When the remote closes the connection, we could immediately drop all outstanding tasks related to
 	// this peer. This makes sense for a request-response type connection, as it doesn't make sense to
 	// continue using resources processing requests for which we can no longer send the response. However
@@ -219,16 +223,17 @@ pub struct Peer<Wf: 'static + WireFormat = CborWF>
 }
 
 
-pub trait PeerExec<Wf: WireFormat = CborWF> : SpawnHandle<Result<Response<Wf>, PeerErr>> + SpawnHandle<()> + Clone + Send + Sync + 'static {}
+
+pub trait PeerExec<Wf: WireFormat = CborWF>:
+
+	SpawnHandle< Result<Response<Wf>, PeerErr> > + SpawnHandle<()> + Clone + Send + Sync + 'static {}
+
 
 impl<T, Wf: WireFormat> PeerExec<Wf> for T
 
-	where T: SpawnHandle<Result<Response<Wf>, PeerErr>> + SpawnHandle<()> + Clone + Send + Sync + 'static
+	where T: SpawnHandle< Result<Response<Wf>, PeerErr> > + SpawnHandle<()> + Clone + Send + Sync + 'static ,
 
 {}
-
-
-
 
 
 
@@ -238,45 +243,37 @@ impl<Wf: WireFormat> Peer<Wf>
 	{
 		match self.name.is_empty()
 		{
-			true  => format!( "Peer: id: {}"          , self.id            ),
-			false => format!( "Peer: id: {}, name: {}", self.id, self.name ),
+			true  => format!( "Peer: id: {}"          , self.id            ) ,
+			false => format!( "Peer: id: {}, name: {}", self.id, self.name ) ,
 		}
 	}
 
 
-	pub fn identify_addr( addr: &Addr<Peer<Wf>> ) -> String
+	pub fn identify_addr( addr: &Addr< Peer<Wf> > ) -> String
 	{
 		match addr.name().is_empty()
 		{
-			true  => format!( "Peer: id: {}"          , addr.id()              ),
-			false => format!( "Peer: id: {}, name: {}", addr.id(), addr.name() ),
+			true  => format!( "Peer: id: {}"          , addr.id()              ) ,
+			false => format!( "Peer: id: {}, name: {}", addr.id(), addr.name() ) ,
 		}
 	}
-
 
 
 	// generate an error context for convenience.
 	//
-	fn ctx
-	(
-		&self                                 ,
-		sid    : impl Into<Option<ServiceID>> ,
-		cid    : impl Into<Option<ConnID>>    ,
-		context: impl AsRef<str>              ,
-	)
+	fn ctx( &self, sid: impl Into< Option<ServiceID> >, cid: impl Into< Option<ConnID> >, context: impl AsRef<str> )
 
 		-> PeerErrCtx
 	{
 		PeerErrCtx
 		{
-			peer_id  : self.id                      .into() ,
-			peer_name: self.name.clone()            .into() ,
-			context  : context.as_ref().to_string() .into() ,
-			sid      : sid                          .into() ,
-			cid      : cid                          .into() ,
+			peer_id  : self.id.into()                      ,
+			peer_name: self.name.clone().into()            ,
+			context  : context.as_ref().to_string().into() ,
+			sid      : sid.into()                          ,
+			cid      : cid.into()                          ,
 		}
 	}
-
 
 
 	// Convenience function for generating the error context.
@@ -289,12 +286,11 @@ impl<Wf: WireFormat> Peer<Wf>
 	//
 	pub fn err_ctx
 	(
-		addr   : &WeakAddr<Self>              ,
-		sid    : impl Into<Option<ServiceID>> ,
-		cid    : impl Into<Option<ConnID>>    ,
-		context: impl Into<Option<String>>    ,
+		addr   : &WeakAddr<Self>                 ,
+		sid    :  impl Into<Option< ServiceID >> ,
+		cid    :  impl Into<Option< ConnID    >> ,
+		context:  impl Into<Option< String    >> ,
 	)
-
 		-> PeerErrCtx
 	{
 		PeerErrCtx
@@ -306,7 +302,6 @@ impl<Wf: WireFormat> Peer<Wf>
 			cid      : cid         .into() ,
 		}
 	}
-
 
 
 	/// Set the timeout for outgoing calls. This defaults to 60 seconds if not set by this method.
@@ -355,72 +350,61 @@ impl<Wf: WireFormat> Peer<Wf>
 	//
 	pub fn new
 	(
-		addr_in     : Addr<Self>                                                              ,
-		addr_out    : Addr<Self>                                                              ,
-		incoming    : impl BoundsIn<Wf>                                                       ,
-		outgoing    : impl BoundsOut<Wf>                                                      ,
-		exec        : impl SpawnHandle<Result<Response<Wf>, PeerErr>> + Send + Sync + 'static ,
-		bp          : Option< Arc<Semaphore> >                                                ,
-		grace_period: Option< Duration >                                                      ,
+		addr_in     : Addr<Self>                                                                ,
+		addr_out    : Addr<Self>                                                                ,
+		incoming    : impl BoundsIn <Wf>                                                        ,
+		outgoing    : impl BoundsOut<Wf>                                                        ,
+		exec        : impl SpawnHandle< Result<Response<Wf>, PeerErr> > + Send + Sync + 'static ,
+		bp          : Option< Arc<Semaphore> >                                                  ,
+		grace_period: Option< Duration       >                                                  ,
 	)
-
-		-> Result< Self, PeerErr >
-
+		-> Result<Self, PeerErr>
 	{
 		trace!( "{}: Create peer", &addr_in );
 
-
-		let exec: Arc< dyn SpawnHandle<Result<Response<Wf>, PeerErr>> + Send + Sync + 'static > = Arc::new(exec);
+		let exec: Arc< dyn SpawnHandle< Result<Response<Wf>, PeerErr> > + Send + Sync + 'static > = Arc::new( exec );
 		let (nursery, nursery_stream) = Nursery::new( exec.clone() );
 
 
-		let nursery_handle = exec.spawn_handle( Self::listen_request_results( nursery_stream, addr_out ) )
+		let nursery_handle =
 
-			.map_err( |_| -> PeerErr
+			exec.spawn_handle( Self::listen_request_results( nursery_stream, addr_out ) ).map_err( |_| -> PeerErr
 			{
 				let ctx = PeerErrCtx::default()
 
-					.peer_id  ( addr_in.id()                                          )
-					.peer_name( addr_in.name()                                        )
-					.context  ( Some( "Request results stream for peer".to_string() ) )
-				;
-
-				PeerErr::Spawn{ ctx }
-			})?
-		;
+					.peer_id  ( addr_in.id()   )
+					.peer_name( addr_in.name() )
+					.context( Some( "Request results stream for peer".to_string() ) );
 
 
-		nursery.nurse( Self::listen_incoming( incoming, addr_in.clone(), bp.clone() ) )
+				PeerErr::Spawn { ctx }
+			})?;
 
-			.map_err( |_| -> PeerErr
-			{
-				let ctx = PeerErrCtx
-				{
-					context: "Incoming stream for peer".to_string().into(),
-					..Default::default()
-				};
 
-				PeerErr::Spawn{ ctx }
-			})?
-		;
+		nursery.nurse( Self::listen_incoming( incoming, addr_in.clone(), bp.clone() ) ).map_err( |_| -> PeerErr
+		{
+			let ctx = PeerErrCtx { context: "Incoming stream for peer".to_string().into(), ..Default::default() };
+
+			PeerErr::Spawn { ctx }
+		})?;
 
 
 		Ok( Self
 		{
-			id             : addr_in.id()               ,
-			name           : addr_in.name()             ,
-			outgoing       : Some( Box::new(outgoing) ) ,
-			responses      : HashMap::new()             ,
-			services       : HashMap::new()             ,
-			pharos         : Pharos::default()          ,
-			timeout        : Duration::from_secs(60)    ,
-			backpressure   : bp                         ,
-			permits        : Vec::new()                 ,
-			closed         : false                      ,
-			nursery_stream : Some( nursery_handle )     ,
-			addr           : Some( addr_in )            ,
-			nursery                                     ,
-			grace_period                                ,
+			id            : addr_in.id()               ,
+			name          : addr_in.name()             ,
+			outgoing      : Some( Box::new(outgoing) ) ,
+			responses     : HashMap::new()             ,
+			services      : HashMap::new()             ,
+			pharos        : Pharos::default()          ,
+			timeout       : Duration::from_secs(60)    ,
+			backpressure  : bp                         ,
+			permits       : Vec::new()                 ,
+			closed        : false                      ,
+			nursery_stream: Some( nursery_handle )     ,
+			addr          : Some( addr_in        )     ,
+			nursery                                    ,
+			grace_period                               ,
 
 			// must not start at 0. Zero has a special meaning.
 			//
@@ -445,27 +429,27 @@ impl<Wf: WireFormat> Peer<Wf>
 	//
 	async fn listen_request_results
 	(
-		mut stream: NurseryStream<Result<Response<Wf>, PeerErr>> ,
-		mut addr  : Addr<Peer<Wf>>                               ,
+		mut stream: NurseryStream< Result<Response<Wf>, PeerErr> > ,
+		mut addr  : Addr< Peer<Wf> >                               ,
 	)
-		-> Result<Response<Wf>, PeerErr>
-
+		-> Result< Response<Wf>, PeerErr >
 	{
-		while let Some(result) = stream.next().await
+		while let Some( result ) = stream.next().await
 		{
 			// The result of addr.send
 			//
 			let res = match result
 			{
-				Ok(resp) => match resp
+				Ok( resp ) => match resp
 				{
-					Response::Nothing         => Ok(())               ,
-					Response::WireFormat  (x) => addr.send( x ).await ,
-					Response::CallResponse(x) => addr.send( x ).await ,
+					Response::Nothing         => Ok(())             ,
+					Response::WireFormat  (x) => addr.send(x).await ,
+					Response::CallResponse(x) => addr.send(x).await ,
 				}
 
-				Err(err) => addr.send( RequestError::from( err ) ).await
+				Err(err) => addr.send( RequestError::from(err) ).await
 			};
+
 
 			// As we hold an address, the only way the mailbox can already be shut
 			// is if the peer panics, or the mailbox get's dropped. Since the mailbox
@@ -475,7 +459,8 @@ impl<Wf: WireFormat> Peer<Wf>
 			debug_assert!( res.is_ok() );
 		}
 
-		Ok(Response::Nothing)
+
+		Ok( Response::Nothing )
 	}
 
 
@@ -486,7 +471,7 @@ impl<Wf: WireFormat> Peer<Wf>
 	/// Each service map and each service should be registered only once, including relayed services. Trying to
 	/// register them twice will panic in debug mode.
 	//
-	pub fn register_services( &mut self, sm: Arc< dyn ServiceMap<Wf>> )
+	pub fn register_services( &mut self, sm: Arc< dyn ServiceMap<Wf> > )
 	{
 		for sid in sm.services()
 		{
@@ -494,13 +479,16 @@ impl<Wf: WireFormat> Peer<Wf>
 
 			debug_assert!
 			(
-				!self.services.contains_key( sid ),
-				"{}: Register Service: Can't register same service twice. sid: {}", self.identify(), &sid ,
+				!self.services.contains_key(sid)                                   ,
+				"{}: Register Service: Can't register same service twice. sid: {}" ,
+				self.identify()                                                    ,
+				&sid                                                               ,
 			);
 
 			self.services.insert( *sid, sm.clone() );
 		}
 	}
+
 
 
 	// actually send the message accross the wire
@@ -511,25 +499,23 @@ impl<Wf: WireFormat> Peer<Wf>
 
 		match &mut self.outgoing
 		{
-			Some( out ) =>
+			Some(out) =>
 			{
 				let sid = msg.sid();
 				let cid = msg.cid();
 
-				out.send( msg ).await
-
-					.map_err( |source|
-					{
-						let ctx = self.ctx( sid, cid, "Sending out WireFormat" );
-						PeerErr::WireFormat{ ctx, source }
-					})
+				out.send(msg).await.map_err( |source|
+				{
+					let ctx = self.ctx( sid, cid, "Sending out WireFormat" );
+					PeerErr::WireFormat { ctx, source }
+				})
 			}
 
 			None =>
 			{
 				let ctx = PeerErrCtx::default().context( "register_relayed_services".to_string() );
 
-				Err( PeerErr::ConnectionClosed{ ctx } )
+				Err( PeerErr::ConnectionClosed { ctx } )
 			}
 		}
 	}
@@ -545,11 +531,11 @@ impl<Wf: WireFormat> Peer<Wf>
 	//
 	async fn send_err
 	(
-		&mut self               ,
+		&mut self,
 
-		cid  : ConnID           ,
-		err  : &ConnectionError ,
-		close: bool             , // whether the connection should be closed (eg stream corrupted)
+		cid  : ConnID,
+		err  : &ConnectionError,
+		close: bool, // whether the connection should be closed (eg stream corrupted)
 	)
 	{
 		trace!( "{}: sending OUT ConnectionError", self.identify() );
@@ -558,23 +544,25 @@ impl<Wf: WireFormat> Peer<Wf>
 		//
 		let out = match self.outgoing
 		{
-			Some( ref mut out ) => out,
-			None                => return,
+			Some( ref mut out ) => out    ,
+			None                => return ,
 		};
-
 
 		// sid null is the marker that this is an error message.
 		//
 		let msg = Self::prep_error( cid, err );
 
-
 		// We are already trying to report an error. If we can't send, just give up.
 		//
-		let _ = out.send( msg ).await;
+		let _ = out.send(msg).await;
 
 		if close
 		{
-			let close_conn = CloseConnection{ remote: false, reason: format!( "{:?}", err ) };
+			let close_conn = CloseConnection
+			{
+				remote: false                  ,
+				reason: format!( "{:?}", err ) ,
+			};
 
 			Handler::<CloseConnection>::handle( self, close_conn ).await
 		}
@@ -593,7 +581,7 @@ impl<Wf: WireFormat> Peer<Wf>
 		//
 		let mut msg = Wf::with_capacity( std::mem::size_of::<ConnectionError>() * 2 );
 		msg.set_sid( ServiceID::null() );
-		msg.set_cid( cid               );
+		msg.set_cid(cid);
 		serde_cbor::to_writer( &mut msg, err ).expect( "serialize ConnectionError" );
 
 		msg
@@ -606,11 +594,11 @@ impl<Wf: WireFormat> Peer<Wf>
 //
 impl<Wf: WireFormat> Handler<Wf> for Peer<Wf>
 {
-	#[async_fn] fn handle( &mut self, msg: Wf ) -> <Wf as Message>::Return
+	#[ async_fn ] fn handle( &mut self, msg: Wf ) -> <Wf as Message>::Return
 	{
 		trace!( "{}: sending OUT WireFormat", self.identify() );
 
-		self.send_msg( msg ).await
+		self.send_msg(msg).await
 	}
 }
 
@@ -622,6 +610,7 @@ impl<Wf: WireFormat> Observable<PeerEvent> for Peer<Wf>
 {
 	type Error = PharErr;
 
+
 	/// Register an observer to receive events from this connection. This will allow you to detect
 	/// Connection errors and loss. Note that the peer automatically goes in shut down mode if the
 	/// connection is closed. When that happens, you should drop all remaining addresses of this peer.
@@ -632,7 +621,7 @@ impl<Wf: WireFormat> Observable<PeerEvent> for Peer<Wf>
 	///
 	/// See [PeerEvent] for more details on all possible events.
 	//
-	fn observe( &mut self, config: ObserveConfig<PeerEvent> ) -> Observe< '_, PeerEvent, PharErr >
+	fn observe( &mut self, config: ObserveConfig<PeerEvent> ) -> Observe<'_, PeerEvent, PharErr>
 	{
 		self.pharos.observe( config )
 	}
@@ -656,5 +645,3 @@ impl<Wf: WireFormat> Drop for Peer<Wf>
 		trace!( "Drop {}", self.identify() );
 	}
 }
-
-

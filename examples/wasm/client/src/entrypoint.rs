@@ -1,22 +1,18 @@
 use
 {
-	async_executors       :: { * } ,
-	thespis_remote_wasm_example_common :: *,
-	thespis               :: { *               } ,
-	thespis_impl          :: { *               } ,
-	thespis_remote        :: { *               } ,
-	wasm_bindgen::prelude :: { *               } ,
-	log::*,
-	wasm_bindgen_futures :: { spawn_local      } ,
+	async_executors       :: *           ,
+	log                   :: *           ,
+	thespis               :: *           ,
+	thespis_impl          :: *           ,
+	thespis_remote        :: *           ,
+	thespis_remote_wasm_example_common :: * ,
+	wasm_bindgen::prelude :: *           ,
+	wasm_bindgen_futures  :: spawn_local ,
 
-	ws_stream_wasm :: { *                      } ,
 	pharos         :: { Observable, ObserveConfig } ,
+	ws_stream_wasm :: *                             ,
 
-	futures::
-	{
-		stream  :: { StreamExt     } ,
-		task    :: { LocalSpawnExt } ,
-	},
+	futures :: { stream::StreamExt, task::LocalSpawnExt } ,
 };
 
 
@@ -29,10 +25,11 @@ pub const URL: &str = "ws://127.0.0.1:3012";
 //
 pub fn main() -> Result<(), JsValue>
 {
-	std::panic::set_hook(Box::new(console_error_panic_hook::hook));
-	wasm_logger::init( wasm_logger::Config::new( log::Level::Trace ));
+	std::panic::set_hook( Box::new(console_error_panic_hook::hook) );
+	wasm_logger::init( wasm_logger::Config::new(log::Level::Trace) );
 
 	let exec = Bindgen::new();
+
 
 	// console_log::init_with_level( log::Level::Trace ).expect( "initialize logger" );
 
@@ -40,9 +37,9 @@ pub fn main() -> Result<(), JsValue>
 	{
 		let (mut ws, ws_stream) = match WsMeta::connect( URL, None ).await
 		{
-			Ok(conn) => conn,
+			Ok( conn ) => conn,
 
-			Err(e)   =>
+			Err(e) =>
 			{
 				// report error to the user
 				//
@@ -50,6 +47,7 @@ pub fn main() -> Result<(), JsValue>
 				panic!( "{}", e );
 			}
 		};
+
 
 		let mut events = ws.observe( ObserveConfig::default() ).expect( "observe ws" );
 
@@ -67,9 +65,13 @@ pub fn main() -> Result<(), JsValue>
 		//
 		let (peer_addr, mb) = Addr::builder().name( "Wasm Peer".into() ).build();
 
+
 		// create peer with stream/sink + service map
 		//
-		let mut server = Peer::from_async_read( peer_addr.clone(), ws_stream.into_io(), 1024, exec, None ).expect_throw( "spawn peer" );
+		let mut server =
+
+			Peer::from_async_read( peer_addr.clone(), ws_stream.into_io(), 1024, exec, None ).expect_throw( "spawn peer" );
+
 
 		let mut events = server.observe( ObserveConfig::default() ).expect( "observe ws" );
 
@@ -83,11 +85,9 @@ pub fn main() -> Result<(), JsValue>
 
 		spawn_local( svr_evts );
 
-
 		let mut ping = remotes::RemoteAddr::new( peer_addr.clone() );
 
 		mb.start( server, &exec ).expect( "Failed to start mailbox" );
-
 
 		// start new actor
 		//
@@ -97,9 +97,9 @@ pub fn main() -> Result<(), JsValue>
 		//
 		let res = ping.call( Ping(10) ).await.expect( "Send Ping" );
 
-		let window   = web_sys::window  ().expect( "no global `window` exists"        );
-		let document = window  .document().expect( "should have a document on window" );
-		let body     = document.body    ().expect( "document should have a body"      );
+		let window   = web_sys::window().expect( "no global `window` exists" );
+		let document = window.document().expect( "should have a document on window" );
+		let body     = document.body().expect( "document should have a body" );
 
 		// Manufacture the element we're gonna append
 		//

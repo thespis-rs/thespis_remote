@@ -16,6 +16,7 @@ pub(crate) struct UniqueID
 }
 
 
+
 impl UniqueID
 {
 	/// Generate a random ID
@@ -82,7 +83,7 @@ impl UniqueID
 
 /// Internally is also represented as Bytes, so you just get a copy.
 //
-impl From< UniqueID > for u64
+impl From<UniqueID> for u64
 {
 	fn from( uid: UniqueID ) -> u64
 	{
@@ -93,14 +94,13 @@ impl From< UniqueID > for u64
 
 /// The object will just keep the bytes as internal representation, no copies will be made
 //
-impl From< u64 > for UniqueID
+impl From<u64> for UniqueID
 {
 	fn from( id: u64 ) -> Self
 	{
 		Self { id }
 	}
 }
-
 
 
 impl fmt::Display for UniqueID
@@ -110,7 +110,6 @@ impl fmt::Display for UniqueID
 		<Self as fmt::Debug>::fmt( self, f )
 	}
 }
-
 
 
 impl fmt::Debug for UniqueID
@@ -130,12 +129,13 @@ impl fmt::LowerHex for UniqueID
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
-		self.id.fmt( f )
+		self.id.fmt(f)
 	}
 }
 
 
-#[cfg(test)]
+
+#[ cfg( test ) ]
 //
 mod tests
 {
@@ -147,7 +147,7 @@ mod tests
 	use super::{ *, assert_eq };
 
 
-	#[test]
+	#[ test ]
 	//
 	fn identical()
 	{
@@ -158,34 +158,32 @@ mod tests
 	}
 
 
-	#[test]
+	#[ test ]
 	//
 	fn full()
 	{
-		let sid  = UniqueID::full();
+		let sid = UniqueID::full();
 
 		assert!( sid.is_full() );
 	}
 
 
-	#[test]
+	#[ test ]
 	//
 	fn null()
 	{
-		let sid  = UniqueID::null();
+		let sid = UniqueID::null();
 
 		assert!( sid.is_null() );
 	}
 
 
-	#[test]
+	#[ test ]
 	//
 	fn debug()
 	{
-		let sid = UniqueID{ id: 0x0f0e0d0c0b0a0908 };
+		let sid = UniqueID { id: 0x0f0e0d0c0b0a0908 };
 
 		assert_eq!( "0x0f0e0d0c0b0a0908", &format!( "{:?}", sid ) );
 	}
 }
-
-
