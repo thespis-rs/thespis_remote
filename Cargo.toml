@@ -18,7 +18,7 @@ all-features = true
 
 [features]
 default = []
-wasm = ["futures-timer/wasm-bindgen"]
+wasm = ["futures-timer/wasm-bindgen", "getrandom/wasm_js"]
 wf_test = ["futures_ringbuf", "pretty_assertions"]
 
 [lib]
@@ -49,6 +49,7 @@ tracing = { version = "0.1" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 futures-timer = { version = "3", features = ["wasm-bindgen"] }
+getrandom = { version = "0.4" }
 
 [dev-dependencies]
 pretty_assertions = "1"

@@ -45,7 +45,7 @@ package:
 features:
 
   default: []
-  wasm   : [ futures-timer/wasm-bindgen ]
+  wasm   : [ futures-timer/wasm-bindgen, getrandom/wasm_js ]
   wf_test: [ futures_ringbuf, pretty_assertions ]
 
 
@@ -99,6 +99,10 @@ target:
     dependencies:
 
       futures-timer: { version: 3, features: [wasm-bindgen] }
+
+      # rand needs a source of randomness, the wasm feature enables the one of the browser.
+      #
+      getrandom    : { version: 0.4 }
 
 
 
