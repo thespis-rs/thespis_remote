@@ -29,7 +29,7 @@ impl<Wf: WireFormat + Send + 'static> Handler< IncomingConnErr<Wf> > for Peer<Wf
 
 		// We can correctly interprete the error
 		//
-		if let Ok(err) = serde_cbor::from_slice::<ConnectionError>( serialized )
+		if let Some(err) = cbor_from_slice::<ConnectionError>( serialized )
 		{
 			// We need to report the connection error to the caller
 			//

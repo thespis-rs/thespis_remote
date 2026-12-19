@@ -161,7 +161,7 @@ async fn header_unknown_service_error()
 		ms.set_sid(sid);
 		ms.set_cid(cid);
 
-		serde_cbor::to_writer( &mut ms, &Add(5) ).unwrap();
+		ciborium::into_writer( &Add(5), &mut ms ).unwrap();
 
 		peera.call(ms).await.expect( "call peera" ).expect( "call peera" );
 
@@ -245,7 +245,7 @@ async fn call_deserialize()
 		wf.set_cid(cid);
 		wf.write_all( &cod ).expect( "write to wf" );
 
-		serde_cbor::to_writer( &mut wf, &Add(5) ).unwrap();
+		ciborium::into_writer( &Add(5), &mut wf ).unwrap();
 
 
 		peera

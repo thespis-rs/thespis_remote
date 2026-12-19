@@ -33,7 +33,7 @@ futures-macro = { version = "0.3" }
 futures-util = { version = "0.3" }
 futures_ringbuf = { version = "0.5", optional = true, features = ["sketchy"] }
 serde = { version = "1", default-features = false, features = ["derive"] }
-serde_cbor = { version = "0.11" }
+ciborium = { version = "0.2" }
 thespis_impl = { path = "../thespis_impl" }
 pharos = { version = "0.6" }
 thespis = { path = "../thespis" }

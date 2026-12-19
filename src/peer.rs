@@ -584,7 +584,7 @@ impl<Wf: WireFormat> Peer<Wf>
 
 		msg.set_cid(cid);
 
-		serde_cbor::to_writer( &mut msg, err ).expect( "serialize ConnectionError" );
+		ciborium::into_writer( err, &mut msg ).expect( "serialize ConnectionError" );
 		msg
 	}
 }

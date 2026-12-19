@@ -55,12 +55,25 @@ pub mod external_deps
 	pub use futures;
 	pub use tracing;
 	pub use once_cell;
-	pub use serde_cbor;
+	pub use ciborium;
 	pub use serde;
 	pub use thespis;
 	pub use thespis_impl;
 	pub use paste;
 	pub use parking_lot;
+}
+
+
+/// Deserialize a whole CBOR message. Unlike `ciborium::from_reader`, it fails when bytes are left
+/// after the value: the message isn't what its service id claims.
+//
+#[ doc( hidden ) ]
+//
+pub fn cbor_from_slice<T: serde::de::DeserializeOwned>( mut bytes: &[u8] ) -> Option<T>
+{
+	let value = ciborium::from_reader( &mut bytes ).ok()?;
+
+	bytes.is_empty().then_some( value )
 }
 
 

@@ -114,7 +114,7 @@ use
 		futures         :: { future::FutureExt, task::{ Context, Poll }, SinkExt } ,
 		thespis         :: { *                                                   } ,
 		thespis_impl    :: { WeakAddr, ThesErr, ThesRes                          } ,
-		serde_cbor      :: { self, from_slice as des                             } ,
+		ciborium        :: { self                                                } ,
 		serde           :: { Serialize, Deserialize, de::DeserializeOwned        } ,
 		tracing         :: { error                                               } ,
 		parking_lot     :: { Mutex                                               } ,
@@ -348,10 +348,10 @@ impl Services
 
 		// Deserialize the message.
 		//
-		let message: S = match des( &msg.msg() )
+		let message: S = match cbor_from_slice( msg.msg() )
 		{
-			Ok (x) => x                                         ,
-			Err(_) => return Err( PeerErr::Deserialize{ ctx } ) ,
+			Some(x) => x                                         ,
+			None    => return Err( PeerErr::Deserialize{ ctx } ) ,
 		};
 
 
@@ -395,7 +395,7 @@ impl Services
 
 			// serialize the response
 			//
-			serde_cbor::to_writer( &mut wf, &response ).map_err( |_|
+			ciborium::into_writer( &response, &mut wf ).map_err( |_|
 			{
 				ctx.context.as_mut().map( |c| c.push_str( " - Response to remote call" ) );
 
@@ -461,10 +461,10 @@ impl ServiceMap<$wf> for Services
 
 					// Deserialize.
 					//
-					let message: $services = match des( &msg.msg() )
+					let message: $services = match cbor_from_slice( msg.msg() )
 					{
-						Ok (x) => x                                         ,
-						Err(_) => return Err( PeerErr::Deserialize{ ctx } ) ,
+						Some(x) => x                                         ,
+						None    => return Err( PeerErr::Deserialize{ ctx } ) ,
 					};
 
 
@@ -598,7 +598,7 @@ impl RemoteAddr
 
 		// serialize the response
 		//
-		serde_cbor::to_writer( &mut wf, &msg ).map_err( |_|
+		ciborium::into_writer( &msg, &mut wf ).map_err( |_|
 		{
 			let mut ctx = PeerErrCtx::default();
 			ctx.context = "Outgoing request".to_string().into();
@@ -630,7 +630,7 @@ impl RemoteAddr
 
 		// serialize the response
 		//
-		serde_cbor::to_writer( &mut wf, &msg ).map_err( |_|
+		ciborium::into_writer( &msg, &mut wf ).map_err( |_|
 		{
 			let mut ctx = PeerErrCtx::default();
 			ctx.context = "Outgoing request".to_string().into();
@@ -718,9 +718,9 @@ impl<S> Address<S> for RemoteAddr
 			{
 				// Deserialize the payload and return it to the caller.
 				//
-				Ok( des( &resp.msg() )
+				Ok( cbor_from_slice( resp.msg() )
 
-					.map_err( |_|
+					.ok_or_else( ||
 					{
 						let ctx = PeerErrCtx
 						{

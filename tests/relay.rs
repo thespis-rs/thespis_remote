@@ -201,7 +201,7 @@ async fn relay_unknown_service()
 
 		wf.set_sid( sid1 );
 
-		serde_cbor::to_writer( &mut wf, &Add(5) ).unwrap();
+		ciborium::into_writer( &Add(5), &mut wf ).unwrap();
 
 		let call = Call::new(wf);
 		let rx   = relay.call( call ).await.expect( "call peer" ).expect( "send out ms" );
