@@ -57,17 +57,27 @@ impl fmt::Display for WireErr
 	{
 		match &self
 		{
-			WireErr::MessageSizeExceeded{ context, size, max_size } =>
+			WireErr::MessageSizeExceeded { context, size, max_size } =>
+			{
+				write!
+				(
+					f,
+					"Maximum message size exceeded: context: {}, actual: {} bytes, allowed: {} bytes.",
+					context, size, max_size
+				)
+			}
 
-				write!( f, "Maximum message size exceeded: context: {}, actual: {} bytes, allowed: {} bytes.", context, size, max_size ),
+			WireErr::Deserialize { context } =>
+			{
+				write!
+				(
+					f,
+					"Failed to deserialize incoming data. The connection will be closed because the stream integrity can no longer be assumed{}",
+					context
+				)
+			}
 
-			WireErr::Deserialize{ context } =>
-
-				write!( f, "Failed to deserialize incoming data. The connection will be closed because the stream integrity can no longer be assumed{}", context ),
-
-			WireErr::Io{ kind } =>
-
-				write!( f, "Io: {:?}", kind ),
+			WireErr::Io { kind } => write!( f, "Io: {:?}", kind )
 		}
 	}
 }

@@ -76,29 +76,47 @@ impl fmt::Display for ConnectionError
 	{
 		match &self
 		{
-			ConnectionError::Deserialize{ sid, cid } =>
+			ConnectionError::Deserialize { sid, cid } =>
+			{
+				write!
+				(
+					f,
+					"Remote failed to deserialize your actor message (sid: {:?}, cid: {:?}).",
+					sid, cid
+				)
+			}
 
-				write!( f, "Remote failed to deserialize your actor message (sid: {:?}, cid: {:?}).", sid, cid ),
+			ConnectionError::DeserializeWireFormat { context } =>
+			{
+				write!( f, "Remote failed to deserialize the wire format: {}", context )
+			}
 
-			ConnectionError::DeserializeWireFormat{ context } =>
+			ConnectionError::InternalServerError { sid, cid } =>
+			{
+				write!
+				(
+					f,
+					"Remote ran into an internal server error (this isn't your fault). More information should be in their logs (sid: {:?}, cid: {:?}).",
+					sid, cid
+				)
+			}
 
-				write!( f, "Remote failed to deserialize the wire format: {}", context ),
+			ConnectionError::Timeout { sid } => write!( f, "Timed out waiting for a response to a call (sid: {}).", sid ),
 
-			ConnectionError::InternalServerError{ sid, cid } =>
+			ConnectionError::UnknownService { sid, .. } =>
+			{
+				write!( f, "Remote does not expose the service you are trying to call (sid: {:?}).", sid )
+			}
 
-				write!( f, "Remote ran into an internal server error (this isn't your fault). More information should be in their logs (sid: {:?}, cid: {:?}).", sid, cid ),
-
-			ConnectionError::Timeout{ sid } =>
-
-				write!( f, "Timed out waiting for a response to a call (sid: {}).", sid ),
-
-			ConnectionError::UnknownService{ sid, .. } =>
-
-				write!( f, "Remote does not expose the service you are trying to call (sid: {:?}).", sid ),
-
-			ConnectionError::PubSubNoCall{ sid, .. } =>
-
-				write!( f, "Remote broadcasts this message type using thespis_remote::PubSub which does not support the `call` operation. Only `send` is supported (sid: {:?}).", sid ),
+			ConnectionError::PubSubNoCall { sid, .. } =>
+			{
+				write!
+				(
+					f,
+					"Remote broadcasts this message type using thespis_remote::PubSub which does not support the `call` operation. Only `send` is supported (sid: {:?}).",
+					sid
+				)
+			}
 		}
 	}
 }

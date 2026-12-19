@@ -166,65 +166,66 @@ impl fmt::Display for PeerErr
 	{
 		match &self
 		{
-			PeerErr::ConnectionClosed{ ctx } =>
+			PeerErr::ConnectionClosed { ctx } =>
+			{
+				write!( f, "Cannot use peer after the connection is closed, operation.{}", ctx )
+			}
 
-				write!( f, "Cannot use peer after the connection is closed, operation.{}", ctx ),
+			PeerErr::Deserialize { ctx } => write!( f, "Failed to deserialize an Actor message.{}", ctx ),
 
-			PeerErr::Deserialize{ ctx } =>
+			PeerErr::HandlerDead { ctx } =>
+			{
+				write!( f, "Cannot deliver because the handling actor is no longer running.{}", ctx )
+			}
 
-				write!( f, "Failed to deserialize an Actor message.{}", ctx ),
+			PeerErr::NoHandler { ctx } => write!( f, "No handler has been set for this service.{}", ctx ) ,
+			PeerErr::PeerGone  { ctx } => write!( f, "The Peer actor has panicked.{}"             , ctx ) ,
 
-			PeerErr::HandlerDead{ ctx } =>
+			PeerErr::RelayGone { ctx, relay_id, relay_name } =>
+			{
+				write!
+				(
+					f,
+					"Failed to relay a request because the connection to the relay has been closed. context.{} relay_id: {}, relay_name: {:?}",
+					ctx, relay_id, relay_name
+				)
+			}
 
-				write!( f, "Cannot deliver because the handling actor is no longer running.{}", ctx ),
+			PeerErr::Remote { err, ctx } =>
+			{
+				write!
+				(
+					f,
+					"A remote could not process a message we sent it{:?}.{}",
+					err, ctx
+				)
+			}
 
-			PeerErr::NoHandler{ ctx } =>
+			PeerErr::Serialize      { ctx         } => write!( f, "Failed to serialize:{}" , ctx         )              ,
+			PeerErr::Spawn          { ctx         } => write!( f, "Failed to spawn task:{}", ctx         )              ,
+			PeerErr::ThesErr        { ctx, source } => write!( f, "ThesErr {}.{}"          , source, ctx )              ,
+			PeerErr::Timeout        { ctx         } => write!( f, "Operation Timed out.{}" , ctx         )              ,
+			PeerErr::UnknownService { ctx         } => write!( f, "Cannot deliver message to unknown service.{}", ctx ) ,
 
-				write!( f, "No handler has been set for this service.{}", ctx ),
+			PeerErr::WireFormat     { ctx, source } =>
+			{
+				write!
+				(
+					f,
+					"An error happened on the underlying stream: {}.{}",
+					source, ctx
+				)
+			}
 
-			PeerErr::PeerGone{ ctx } =>
+			PeerErr::PubSubNoCall { ctx } =>
+			{
+				write!( f, "PubSub does not support `Address::call` operation, only `Sink::send`.{}", ctx )
+			}
 
-				write!( f, "The Peer actor has panicked.{}", ctx ),
-
-			PeerErr::RelayGone{ ctx, relay_id, relay_name } =>
-
-				write!( f, "Failed to relay a request because the connection to the relay has been closed. context.{} relay_id: {}, relay_name: {:?}", ctx, relay_id, relay_name ),
-
-			PeerErr::Remote{ err, ctx } =>
-
-				write!( f, "A remote could not process a message we sent it{:?}.{}", err, ctx ),
-
-			PeerErr::Serialize{ ctx } =>
-
-				write!( f, "Failed to serialize:{}", ctx ),
-
-			PeerErr::Spawn{ ctx } =>
-
-				write!( f, "Failed to spawn task:{}", ctx ),
-
-			PeerErr::ThesErr{ ctx, source } =>
-
-				write!( f, "ThesErr {}.{}", source, ctx ),
-
-			PeerErr::Timeout{ ctx } =>
-
-				write!( f, "Operation Timed out.{}", ctx ),
-
-			PeerErr::UnknownService{ ctx } =>
-
-				write!( f, "Cannot deliver message to unknown service.{}", ctx ),
-
-			PeerErr::WireFormat{ ctx, source } =>
-
-				write!( f, "An error happened on the underlying stream: {}.{}", source, ctx ),
-
-			PeerErr::PubSubNoCall{ ctx } =>
-
-				write!( f, "PubSub does not support `Address::call` operation, only `Sink::send`.{}", ctx ),
-
-			PeerErr::BackpressureClosed{ ctx } =>
-
-				write!( f, "The semaphore for backpressure was closed externally.{}", ctx ),
+			PeerErr::BackpressureClosed { ctx } =>
+			{
+				write!( f, "The semaphore for backpressure was closed externally.{}", ctx )
+			}
 		}
 	}
 }

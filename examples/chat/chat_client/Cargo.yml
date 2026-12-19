@@ -3,7 +3,7 @@ package:
   name       : chat_client
   version    : 0.1.0
   authors    : [ Naja Melan <najamelan@autistici.org> ]
-  edition    : 2021
+  edition    : 2024
   description: An example for using websockets in rust WASM.
   repository : https::/github.com/najamelan/async_runtime
 

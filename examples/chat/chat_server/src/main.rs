@@ -184,7 +184,7 @@ async fn handle_conn
 	let peer_out  = client_map::RemoteAddr::new( peer_addr );
 	let user      = User::new( server.clone(), usr_addr.clone(), peer_out );
 	let filter    = Filter::Pointer( |e| *e == PeerEvent::Closed || *e == PeerEvent::ClosedByRemote );
-	let close_evt = peer.observe( filter.into() ).expect( "pharos not closed" ).into_future();
+	let close_evt = StreamExt::into_future( peer.observe(filter.into()).expect("pharos not closed") );
 
 	exec.spawn( usr_mb.start(user).map(|_| ()) ).expect( "spawn user mailbox" );
 	exec.spawn( peer_mb.start(peer).map(|_| ()) ).expect( "spawn peer mailbox" );

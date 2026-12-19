@@ -38,7 +38,11 @@ impl ServiceID
 	{
 		let inner = UniqueID::from_seed( data );
 
-		debug_assert!( !inner.is_null(), "Hashing your namespace + typename generated a hash that is all zero's, which is a reserved value. Please slightly change either one." );
+		debug_assert!
+		(
+			!inner.is_null(),
+			"Hashing your namespace + typename generated a hash that is all zero's, which is a reserved value. Please slightly change either one.",
+		);
 
 		Self { inner }
 	}
