@@ -1,7 +1,7 @@
 # thespis_remote
 
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
-[![Build Status](https://github.com/najamelan/thespis_remote/workflows/ci/badge.svg?branch=release)](https://github.com/najamelan/thespis_remote/actions)
+[![Build Status](https://github.com/thespis-rs/thespis_remote/workflows/ci/badge.svg?branch=master)](https://github.com/thespis-rs/thespis_remote/actions)
 [![Docs](https://docs.rs/thespis_remote/badge.svg)](https://docs.rs/thespis_remote)
 [![crates.io](https://img.shields.io/crates/v/thespis_remote.svg)](https://crates.io/crates/thespis_remote)
 
@@ -17,7 +17,6 @@ _thespis_remote_ allows you to send actor messages to remote processes. The requ
    - [Dependencies](#dependencies)
    - [Security](#security)
 - [Usage](#usage)
-   - [Basic Example](#basic-example)
    - [API](#api)
 - [Contributing](#contributing)
    - [Code of Conduct](#code-of-conduct)
@@ -44,14 +43,17 @@ In Cargo.toml:
 
 ### Upgrade
 
-Please check out the [changelog](https://github.com/najamelan/thespis_remote/blob/release/CHANGELOG.md) when upgrading.
+Please check out the [changelog](https://github.com/thespis-rs/thespis_remote/blob/master/CHANGELOG.md) when upgrading.
 
 
 ### Dependencies
 
-This crate has few dependencies. Cargo will automatically handle it's dependencies for you.
+This crate has few dependencies. Cargo will automatically handle its dependencies for you.
 
-There are no optional features.
+There are two optional features:
+
+- `wasm`: needed on `wasm32-unknown-unknown`, it sets up timers and the source of randomness of the browser.
+- `wf_test`: a test suite for implementations of `WireFormat`.
 
 
 ### Security
@@ -60,8 +62,6 @@ It is recommended to always use [cargo-crev](https://github.com/crev-dev/cargo-c
 
 
 ## Usage
-
-
 
 The tests and the [examples](https://github.com/thespis-rs/thespis_remote/tree/dev/examples) show how to use it.
 
@@ -72,10 +72,12 @@ API documentation can be found on [docs.rs](https://docs.rs/thespis_remote).
 
 ## Contributing
 
-Please check out the [contribution guidelines](https://github.com/najamelan/thespis_remote/blob/release/CONTRIBUTING.md).
+Please check out the [contribution guidelines](https://github.com/thespis-rs/thespis_remote/blob/master/CONTRIBUTING.md).
 
 
 ### Testing
+
+`cargo test --all-features`. The tests need _thespis_ and _thespis_impl_ checked out next to this crate, see `.github/workflows/ci.yml`.
 
 
 ### Code of conduct
