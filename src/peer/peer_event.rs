@@ -1,7 +1,7 @@
 use crate::{ ConnectionError, PeerErr };
 
 
-/// Events that can happen during the lifecycle of the peer. Use the [`observe`] method to subscribe to events.
+/// Events that can happen during the lifecycle of the peer. Use the [`observe`](pharos::Observable::observe) method to subscribe to events.
 ///
 /// When you see either `Closed` or `ClosedByRemote`, the connection is lost and you should drop all
 /// addresses/recipients you hold for this peer, so it can be dropped. You can no longer send messages

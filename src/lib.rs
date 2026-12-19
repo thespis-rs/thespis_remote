@@ -4,6 +4,10 @@
 #![ forbid  ( unsafe_code                                                 ) ]
 #![ deny    ( /*missing_docs,*/ bare_trait_objects                        ) ]
 #![ allow   ( clippy::suspicious_else_formatting, clippy::type_complexity ) ]
+// PeerErr is large (eg. its context). Making it smaller changes the public error type, which is
+// still to be decided.
+//
+#![ allow( clippy::result_large_err ) ]
 
 #![ warn
 (

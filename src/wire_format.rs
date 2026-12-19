@@ -100,7 +100,7 @@ pub trait WireFormat: Message< Return = Result<(), PeerErr> > + Default + Clone 
 
 
 	/// Deciphers from the sid and cid values what kind of message this is. It distinguishes between
-	/// the variants in [`WireType`].
+	/// the variants in `WireType`.
 	//
 	fn kind( &self ) -> WireType
 	{

@@ -16,15 +16,11 @@ pub struct IncomingConnErr<Wf>
 
 impl<Wf: WireFormat> Message for IncomingConnErr<Wf>
 {
-	///
-	//
 	type Return = ();
 }
 
 
 
-///
-//
 impl<Wf: WireFormat + Send + 'static> Handler< IncomingConnErr<Wf> > for Peer<Wf>
 {
 	#[ async_fn ] fn handle( &mut self, msg: IncomingConnErr<Wf> ) -> <IncomingConnErr<Wf> as Message>::Return

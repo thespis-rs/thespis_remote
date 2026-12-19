@@ -152,7 +152,7 @@ pub struct Peer<Wf: 'static + WireFormat = CborWF>
 
 	/// This is needed so that the loop listening to the incoming stream can send messages to this actor.
 	/// The loop runs in parallel of the rest of the actor, yet processing incoming messages need mutable
-	/// access to our state, so we have to pass through a message, or we need to put everything in Rc<RefCell>>.
+	/// access to our state, so we have to pass through a message, or we need to put everything in `Rc<RefCell>`.
 	/// For now, passing messages seems the cleaner solution.
 	///
 	/// It also allows us to hand out our address to things that have to respond to the remote on our connection.
@@ -481,7 +481,7 @@ impl<Wf: WireFormat> Peer<Wf>
 				!self.services.contains_key(sid)                                   ,
 				"{}: Register Service: Can't register same service twice. sid: {}" ,
 				self.identify()                                                    ,
-				&sid                                                               ,
+				sid                                                                ,
 			);
 
 			self.services.insert( *sid, sm.clone() );
@@ -578,7 +578,7 @@ impl<Wf: WireFormat> Peer<Wf>
 	{
 		// It's bigger in CBOR because it has String data.
 		//
-		let mut msg = Wf::with_capacity( std::mem::size_of::<ConnectionError>() * 2 );
+		let mut msg = Wf::with_capacity( size_of::<ConnectionError>() * 2 );
 
 		msg.set_sid( ServiceID::null() );
 

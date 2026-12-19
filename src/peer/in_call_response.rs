@@ -1,7 +1,7 @@
 use crate::{ import::*, * };
 
 
-///
+/// The response of the remote peer to a call we made or relayed.
 //
 #[ derive( Debug ) ]
 //
@@ -14,15 +14,11 @@ pub struct IncomingCallResponse<Wf>
 
 impl<Wf: WireFormat> Message for IncomingCallResponse<Wf>
 {
-	///
-	//
 	type Return = ();
 }
 
 
 
-///
-//
 impl<Wf: WireFormat + Send + 'static> Handler< IncomingCallResponse<Wf> > for Peer<Wf>
 {
 	#[ async_fn ] fn handle( &mut self, msg: IncomingCallResponse<Wf> ) -> <IncomingCallResponse<Wf> as Message>::Return

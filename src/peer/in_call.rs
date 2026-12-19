@@ -1,9 +1,8 @@
 use crate::{ import::*, *, peer::RequestError };
 
 
-/// A connection error from the remote peer
-///
-/// This includes failing to deserialize our messages, failing to relay, unknown service, ...
+/// A call from the remote peer: a message for one of our services, for which the remote
+/// expects a response.
 //
 #[ derive( Debug ) ]
 //
@@ -18,15 +17,11 @@ pub struct IncomingCall<Wf>
 
 impl<Wf: WireFormat> Message for IncomingCall<Wf>
 {
-	///
-	//
 	type Return = ();
 }
 
 
 
-///
-//
 impl<Wf: WireFormat + Send + 'static> Handler< IncomingCall<Wf> > for Peer<Wf>
 {
 	#[ async_fn ] fn handle( &mut self, mut msg: IncomingCall<Wf> ) -> <IncomingCall<Wf> as Message>::Return

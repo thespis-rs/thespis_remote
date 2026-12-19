@@ -215,7 +215,7 @@ impl<Wf> fmt::Debug for RelayMap<Wf>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
-		write!( f, "RelayMap, handler: {}, services:\n{{\n", &*self.handler.lock() )?;
+		write!( f, "RelayMap, handler: {}, services:\n{{\n", *self.handler.lock() )?;
 
 
 		for sid in &self.services

@@ -63,11 +63,7 @@ It is recommended to always use [cargo-crev](https://github.com/crev-dev/cargo-c
 
 
 
-### Basic example
-
-```rust
-
-```
+The tests and the [examples](https://github.com/thespis-rs/thespis_remote/tree/dev/examples) show how to use it.
 
 ## API
 

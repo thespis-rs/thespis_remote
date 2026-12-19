@@ -133,7 +133,7 @@ async fn debug()
 	sid: 0x6440cfd17c374646
 	sid: 0xcdd3781867767588
 }}",
-		&id
+		id
 	);
 
 	assert_eq!( txt, format!("{:?}", rm) );

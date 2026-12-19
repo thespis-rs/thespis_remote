@@ -130,7 +130,7 @@ impl<T> Stream for DecoderNoHeap<T> where T: AsyncRead + Unpin
 					// Create a zeroed buffer of the size of the entire message.
 					// TODO: check the perf difference with an unzeroed buffer.
 					//
-					let mut tmp = io::Cursor::new( vec![0u8; len] );
+					let mut tmp = Cursor::new( vec![0u8; len] );
 
 					// put the length in the new buffer.
 					//

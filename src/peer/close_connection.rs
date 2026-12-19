@@ -91,16 +91,14 @@ impl<Wf: WireFormat> Handler<CloseConnection> for Peer<Wf>
 
 
 		if let Some( duration ) = self.grace_period
+			&& let Some( stream ) = self.nursery_stream.take()
 		{
-			if let Some( stream ) = self.nursery_stream.take()
-			{
-				let delay = Delay::new( duration );
+			let delay = Delay::new( duration );
 
-				pin_mut!( delay  );
-				pin_mut!( stream );
+			pin_mut!( delay  );
+			pin_mut!( stream );
 
-				futures::future::select( delay, stream ).await;
-			}
+			futures::future::select( delay, stream ).await;
 		}
 
 

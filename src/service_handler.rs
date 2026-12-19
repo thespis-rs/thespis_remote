@@ -39,7 +39,7 @@ pub type RelayClosure<Wf> = Box< dyn Fn(&ServiceID) -> Box< dyn Relay<Wf> > + Se
 //
 pub enum ServiceHandler<Wf>
 {
-	/// A Box<dyn Address<Relay>>
+	/// A `Box<dyn Relay<Wf>>`.
 	//
 	Address( Box< dyn Relay<Wf> > ),
 

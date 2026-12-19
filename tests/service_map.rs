@@ -129,7 +129,7 @@ async fn debug()
 	Sub  - sid: 0xfb47ad8f2083c565 - handler: none
 	Show - sid: 0xcdd3781867767588 - handler: id({}), name(for_debug)
 }}",
-		&id, &id
+		id, id
 	);
 
 	assert_eq!( txt, format!("{:?}", sm) );

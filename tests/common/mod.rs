@@ -1,4 +1,4 @@
-#![ allow( dead_code ) ]
+#![ allow( dead_code, unused_imports ) ]
 
 pub mod actors;
 
@@ -66,7 +66,7 @@ pub fn add_show_sum() -> remotes::Services
 pub async fn peer_listen
 (
 	socket:  Endpoint                                                ,
-	sm    :  Arc<impl ServiceMap + Send + Sync + 'static>            ,
+	sm    :  Arc<impl ServiceMap + 'static>                          ,
 	exec  :  impl Spawn + SpawnHandle< MailboxEnd<Peer> > + PeerExec ,
 	name  : &str                                                     ,
 )

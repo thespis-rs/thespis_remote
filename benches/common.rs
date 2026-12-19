@@ -191,22 +191,12 @@ impl Message for Start
 }
 
 
-
 impl Handler<Start> for ThespisRemoteNode
 {
 	#[ async_fn ] fn handle( &mut self, _msg: Start )
 	{
 		debug!( "ThespisRemoteNode {}: start", self.id );
-
-		self
-
-			.tx
-			.as_mut()
-			.take()
-			.unwrap()
-			.send( Counter(self.id, 1) )
-			.await
-			.unwrap();
+		self.tx.as_mut().unwrap().send( Counter(self.id, 1) ).await.unwrap();
 	}
 }
 
@@ -237,7 +227,7 @@ impl Handler<Counter> for ThespisRemoteNode
 				self.id, msg.0, msg.1
 			);
 
-			self.tx.as_mut().take().unwrap().send(msg).await.unwrap();
+			self.tx.as_mut().unwrap().send(msg).await.unwrap();
 		}
 
 

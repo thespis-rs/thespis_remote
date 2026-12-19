@@ -254,18 +254,18 @@ impl PeerErr
 						format!
 						(
 							"Maximum message size exceeded: context: {}, actual: {} bytes, allowed: {} bytes.",
-							&context, &size, &max_size
+							context, size, max_size
 						)
 					}
 
-					WireErr::Deserialize { .. } => format!( "Could not deserialize your message.{}"           , &ctx ) ,
-					WireErr::Io          { .. } => format!( "An error happened on the underlying transport.{}", &ctx ) ,
+					WireErr::Deserialize { .. } => format!( "Could not deserialize your message.{}"           , ctx ) ,
+					WireErr::Io          { .. } => format!( "An error happened on the underlying transport.{}", ctx ) ,
 				}
 			}
 
 			Self::Deserialize { ctx } =>
 			{
-				format!( "Could not deserialize your message.{}", &ctx )
+				format!( "Could not deserialize your message.{}", ctx )
 			}
 
 			_ =>

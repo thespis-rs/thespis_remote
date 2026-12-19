@@ -43,7 +43,7 @@ pub enum WireErr
 	{
 		/// The ErrorKind
 		//
-		kind: std::io::ErrorKind,
+		kind: io::ErrorKind,
 	},
 }
 
@@ -84,9 +84,9 @@ impl fmt::Display for WireErr
 
 
 
-impl From<std::io::Error> for WireErr
+impl From<io::Error> for WireErr
 {
-	fn from( inner: std::io::Error ) -> WireErr
+	fn from( inner: io::Error ) -> WireErr
 	{
 		WireErr::Io { kind: inner.kind() }
 	}

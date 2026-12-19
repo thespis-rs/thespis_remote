@@ -153,9 +153,9 @@ impl WireFormat for CborWF
 	)
 		-> Result<(Peer<CborWF>, Mailbox< Peer<CborWF> >, WeakAddr< Peer<CborWF> >), PeerErr>
 	{
-		let (reader, writer) = socket.split();
-		let stream           = decoder::Decoder::new( reader, max_size_read );
-		let sink             = encoder::Encoder::new( writer, max_size_write );
+		let (reader, writer) = socket.split()                         ;
+		let stream           = Decoder::new( reader, max_size_read  ) ;
+		let sink             = Encoder::new( writer, max_size_write ) ;
 
 		// We will create 2 separate channels to the same mailbox.
 		// One for high priority (outbound) and one for low priority
@@ -165,9 +165,9 @@ impl WireFormat for CborWF
 		// prioritized over taking more inbound work. This will keep the
 		// system from congesting.
 		//
-		let (low_tx , low_rx ) = futures::channel::mpsc::channel( BOUNDED ) ;
-		let (high_tx, high_rx) = futures::channel::mpsc::channel( BOUNDED ) ;
-		let strategy           = |_: &mut ()| PollNext::Left                ;
+		let (low_tx , low_rx ) = mpsc::channel( BOUNDED )    ;
+		let (high_tx, high_rx) = mpsc::channel( BOUNDED )    ;
+		let strategy           = |_: &mut ()| PollNext::Left ;
 		let rx                 = Box::new( select_with_strategy(high_rx, low_rx, strategy) ) ;
 		let low_tx             = low_tx.sink_map_err( |e| -> DynError { Box::new(e) } )      ;
 		let high_tx            = high_tx.sink_map_err( |e| -> DynError { Box::new(e) } )     ;
@@ -280,12 +280,10 @@ impl io::Write for CborWF
 	{
 		self.data.seek( io::SeekFrom::End(0) )?;
 
-		self.data.write(buf).map( |written|
+		self.data.write(buf).inspect( |&written|
 		{
 			trace!( "writing wf with mesg length: {}", self.len() + written as u64 - LEN_HEADER as u64 );
 			self.set_len( self.len() + written as u64 );
-
-			written
 		})
 	}
 

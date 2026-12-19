@@ -7,7 +7,6 @@ edition = "2024"
 authors = ["Naja Melan <najamelan@autistici.org>"]
 description = "Reference implementation for thespis remote actors"
 license = "Unlicense"
-homepage = "https://github.com/thespis-rs/thespis_remote"
 repository = "https://github.com/thespis-rs/thespis_remote"
 documentation = "https://docs.rs/thespis_remote"
 readme = "README.md"
