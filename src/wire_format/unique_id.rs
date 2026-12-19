@@ -23,9 +23,9 @@ impl UniqueID
 	//
 	pub(crate) fn random() -> Self
 	{
-		let mut rng = rand::thread_rng();
+		let mut rng = rand::rng();
 
-		Self { id: rng.gen::<u64>() }
+		Self { id: rng.random::<u64>() }
 	}
 
 

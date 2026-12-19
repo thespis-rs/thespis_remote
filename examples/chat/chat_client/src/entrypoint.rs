@@ -31,7 +31,6 @@ mod import
 		gloo_events          :: { EventListener, EventListenerOptions                                              } ,
 		js_sys               :: { Date, Math                                                                       } ,
 		pharos               :: { Events, Observable, ObserveConfig                                                } ,
-		pin_utils            :: { pin_mut                                                                          } ,
 		regex                :: { Regex                                                                            } ,
 		std                  :: { cell::RefCell, collections::HashMap, convert::{ TryFrom, TryInto }               } ,
 		std                  :: { io, panic, pin::Pin, rc::Rc, sync::Arc, task::*                                  } ,

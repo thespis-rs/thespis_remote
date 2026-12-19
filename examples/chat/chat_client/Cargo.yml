@@ -16,32 +16,29 @@ lib:
 
 dependencies:
 
-  async_executors         : { version: 0.6, features: [bindgen] }
+  async_executors         : { version: 0.8, features: [bindgen] }
   chat_format             : { path: ../chat_format }
   console_error_panic_hook: 0.1
   futures                 : { version: 0.3 }
-  gloo-events             : 0.1
+  gloo-events             : 0.3
   js-sys                  : 0.3
   log                     : 0.4
-  pin-utils               : 0.1
   regex                   : 1
-  tracing-subscriber-wasm : 0.1
   tracing-web             : 0.1
   tracing-subscriber      : { version: 0.3, features: [std, time] }
   tracing                 : 0.1
   wasm-bindgen            : 0.2
   wasm-bindgen-futures    : { version: 0.4 }
-  wasm-logger             : 0.2
-  ws_stream_wasm          : { version: 0.7 }
+  ws_stream_wasm          : { version: 0.8 }
 
   # time: { version: ^0.3, features = [wasm-bindgen] }
 
-  pharos               : 0.5
-  thespis              : 0.2
+  pharos               : 0.6
+  thespis              : { path: ../../../../thespis }
   thespis_remote       : { path: ../../../../thespis_remote                               }
-  thespis_impl         : 0.3
+  thespis_impl         : { path: ../../../../thespis_impl }
 
-  getrandom            : { version: 0.2, features: [ wasm-bindgen, js ] }
+  getrandom            : { version: 0.4, features: [ wasm_js ] }
 
   web-sys:
 

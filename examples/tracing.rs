@@ -267,7 +267,7 @@ async fn peer_connect( socket: Endpoint, exec: impl PeerExec, name: &str )
 		CborWF::create_peer( name, socket, 1024, 1024, exec.clone(), None, None ).expect( "spawn peer" );
 
 
-	let evts = peer.observe( ObserveConfig::default() ).await.expect( "pharos not closed" );
+	let evts = peer.observe( ObserveConfig::default() ).expect( "pharos not closed" );
 	debug!( "start mailbox for [{}] in peer_connect", name );
 	let handle = exec.spawn_handle( peer_mb.start(peer).map(|_| ()) ).expect( "start mailbox of Peer" );
 

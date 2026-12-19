@@ -17,7 +17,7 @@ mod import
 {
 	pub(crate) use
 	{
-		async_executors       :: { TokioTp, TokioTpBuilder                                             } ,
+		async_executors       :: { TokioTp                                                             } ,
 		async_tungstenite     :: { accept_async, tokio::TokioAdapter, WebSocketStream                  } ,
 		chat_format           :: { *                                                                   } ,
 		chrono                :: { Utc                                                                 } ,
@@ -42,7 +42,7 @@ use import::*;
 
 fn main()
 {
-	let exec = TokioTpBuilder::new().build().expect( "create tokio threadpool" );
+	let exec = TokioTp::new().expect( "create tokio threadpool" );
 
 
 	flexi_logger::Logger::try_with_str
@@ -184,7 +184,7 @@ async fn handle_conn
 	let peer_out  = client_map::RemoteAddr::new( peer_addr );
 	let user      = User::new( server.clone(), usr_addr.clone(), peer_out );
 	let filter    = Filter::Pointer( |e| *e == PeerEvent::Closed || *e == PeerEvent::ClosedByRemote );
-	let close_evt = peer.observe( filter.into() ).await.expect( "pharos not closed" ).into_future();
+	let close_evt = peer.observe( filter.into() ).expect( "pharos not closed" ).into_future();
 
 	exec.spawn( usr_mb.start(user).map(|_| ()) ).expect( "spawn user mailbox" );
 	exec.spawn( peer_mb.start(peer).map(|_| ()) ).expect( "spawn peer mailbox" );

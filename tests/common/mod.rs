@@ -82,7 +82,7 @@ pub async fn peer_listen
 		CborWF::create_peer( name, socket, 1024, 1024, Arc::new(exec.clone()), None, delay ).expect( "spawn peer" );
 
 
-	let peer_evts = peer.observe( ObserveConfig::default() ).await.expect( "pharos not closed" );
+	let peer_evts = peer.observe( ObserveConfig::default() ).expect( "pharos not closed" );
 
 	// register service map with peer
 	//
@@ -109,7 +109,7 @@ pub async fn peer_connect( socket: Endpoint, exec: impl Spawn + SpawnHandle< Mai
 		CborWF::create_peer( name, socket, 1024, 1024, exec.clone(), None, delay ).expect( "spawn peer" );
 
 
-	let evts = peer.observe( ObserveConfig::default() ).await.expect( "pharos not closed" );
+	let evts = peer.observe( ObserveConfig::default() ).expect( "pharos not closed" );
 
 	debug!( "start mailbox for [{}] in peer_connect", name );
 

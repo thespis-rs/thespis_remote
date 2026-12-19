@@ -11,21 +11,20 @@ package:
 
 dependencies:
 
-  async_executors       : { version: 0.6, features: [tokio_tp, tokio_io] }
-  async-tungstenite     : { version: 0.22, features: [tokio-runtime] }
+  async_executors       : { version: 0.8, features: [tokio_tp, tokio_io] }
+  async-tungstenite     : { version: 0.35, features: [tokio-runtime, futures-03-sink] }
   bytes                 : { version: 1 }
   chat_format           : { path: ../chat_format }
   chrono                : 0.4
-  flexi_logger          : 0.25
+  flexi_logger          : 0.32
   futures               : { version: 0.3 }
   log                   : 0.4
-  pharos                : { version: 0.5 }
-  pin-utils             : 0.1
+  pharos                : { version: 0.6 }
   regex                 : 1
   tokio                 : { version: 1, features: [rt, net] }
-  warp                  : { version: 0.3, default-features: false, features: [ websocket] }
-  ws_stream_tungstenite : 0.10
+  warp                  : { version: 0.4, default-features: false, features: [ server, websocket ] }
+  ws_stream_tungstenite : 0.16
 
-  thespis               : 0.2
+  thespis               : { path: ../../../../thespis }
   thespis_remote        : { path: ../../../../thespis_remote }
-  thespis_impl          : 0.3
+  thespis_impl          : { path: ../../../../thespis_impl }

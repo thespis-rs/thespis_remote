@@ -69,20 +69,20 @@ mod import
 {
 	pub(crate) use
 	{
-		async_executors :: { JoinHandle, SpawnHandle, SpawnHandleExt             } ,
-		async_nursery   :: { NurseExt, Nursery, NurseryStream                    } ,
-		byteorder       :: { LittleEndian, ReadBytesExt, WriteBytesExt           } ,
-		futures_timer   :: { Delay                                               } ,
-		once_cell::sync :: { Lazy as SyncLazy                                    } ,
-		parking_lot     :: { Mutex                                               } ,
-		pharos          :: { Observable, Observe, ObserveConfig, PharErr, Pharos } ,
-		rand            :: { Rng                                                 } ,
-		serde           :: { Deserialize, Serialize                              } ,
-		thespis         :: { *                                                   } ,
-		thespis_impl    :: { Addr, DynError, Mailbox, ThesErr, WeakAddr          } ,
-		tokio::sync     :: { OwnedSemaphorePermit, Semaphore                     } ,
-		tracing         :: { *                                                   } ,
-		twox_hash       :: { XxHash64                                            } ,
+		async_executors :: { JoinHandle, SpawnHandle, SpawnHandleExt            } ,
+		async_nursery   :: { NurseExt, Nursery, NurseryStream                   } ,
+		byteorder       :: { LittleEndian, ReadBytesExt, WriteBytesExt          } ,
+		futures_timer   :: { Delay                                              } ,
+		once_cell::sync :: { Lazy as SyncLazy                                   } ,
+		parking_lot     :: { Mutex                                              } ,
+		pharos          :: { Events, Observable, ObserveConfig, PharErr, Pharos } ,
+		rand            :: { RngExt                                             } ,
+		serde           :: { Deserialize, Serialize                             } ,
+		thespis         :: { *                                                  } ,
+		thespis_impl    :: { Addr, DynError, Mailbox, ThesErr, WeakAddr         } ,
+		tokio::sync     :: { OwnedSemaphorePermit, Semaphore                    } ,
+		tracing         :: { *                                                  } ,
+		twox_hash       :: { XxHash64                                           } ,
 
 		futures::
 		{

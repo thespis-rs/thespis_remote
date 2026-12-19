@@ -621,7 +621,7 @@ impl<Wf: WireFormat> Observable<PeerEvent> for Peer<Wf>
 	///
 	/// See [PeerEvent] for more details on all possible events.
 	//
-	fn observe( &mut self, config: ObserveConfig<PeerEvent> ) -> Observe<'_, PeerEvent, PharErr>
+	fn observe( &mut self, config: ObserveConfig<PeerEvent> ) -> Result< Events<PeerEvent>, PharErr >
 	{
 		self.pharos.observe( config )
 	}
