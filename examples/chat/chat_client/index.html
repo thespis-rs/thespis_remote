@@ -32,7 +32,7 @@
 				// Also note that the promise, when resolved, yields the wasm module's
 				// exports which is the same as importing the `*_bg` module in other
 				// modes
-				await init( './pkg/chat_client_bg.wasm' );
+				await init( { module_or_path: './pkg/chat_client_bg.wasm' } );
 			}
 
 			run();
