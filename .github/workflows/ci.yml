@@ -1,0 +1,106 @@
+name: ci
+on  : [push, pull_request]
+
+jobs:
+
+  linux-stable:
+
+    name: Linux Rust Stable
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Install latest stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+
+      - name: Checkout crate
+        uses: actions/checkout@v7
+
+      # thespis and thespis_impl are path dependencies until their next release.
+      #
+      - name: Checkout thespis and thespis_impl
+        run : |
+          git clone --depth 1 --branch dev https://github.com/thespis-rs/thespis_iface.git ../thespis
+          git clone --depth 1 --branch dev https://github.com/thespis-rs/thespis_impl.git  ../thespis_impl
+
+      - name: Run tests
+        run : bash ci/test.bash
+
+      - name: Check semver
+        uses: obi1kenobi/cargo-semver-checks-action@v2
+
+
+  linux-nightly:
+
+    name: Linux Rust Nightly
+    runs-on: ubuntu-latest
+
+    # Needed for the codecov upload with OIDC instead of a token.
+    #
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+
+      - name: Install latest nightly Rust
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: clippy
+          targets   : wasm32-unknown-unknown
+
+
+      - name: Checkout crate
+        uses: actions/checkout@v7
+
+      # thespis and thespis_impl are path dependencies until their next release.
+      #
+      - name: Checkout thespis and thespis_impl
+        run : |
+          git clone --depth 1 --branch dev https://github.com/thespis-rs/thespis_iface.git ../thespis
+          git clone --depth 1 --branch dev https://github.com/thespis-rs/thespis_impl.git  ../thespis_impl
+
+
+      - name: Run clippy
+        run : bash ci/clippy.bash
+
+
+      - name: Build documentation
+        run : bash ci/doc.bash
+
+
+      - name: Run tests
+        run : bash ci/test.bash
+
+
+      - name: Install cargo-tarpaulin
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-tarpaulin
+
+      - name: Run cargo-tarpaulin
+        run : cargo tarpaulin --all-features --out Xml
+
+      - name: Upload to codecov.io
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+
+
+      - name: Build the chat example
+        run : bash ci/examples.bash
+
+
+      # Not cargo-deny-action: it runs in docker, which only mounts this repository, so it doesn't
+      # see the path dependencies on ../thespis and ../thespis_impl.
+      #
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+
+      - name: Run cargo-deny
+        run : cargo deny --all-features check
