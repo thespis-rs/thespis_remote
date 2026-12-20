@@ -5,6 +5,7 @@
 // - ✔ Verify that the same      service, in the same      namespace but in different servicemap has identical sid
 // - ✔ Test clone.
 // - ✔ Test Debug.
+// - ✔ Services::new registers the name of each service, for log output.
 // - Test ServiceID::Debug
 // - Test adding services at runtime.
 //
@@ -49,6 +50,21 @@ mod b
 		wire_format: CborWF ;
 		services   : Add         ;
 	);
+}
+
+
+// Services::new registers the name of each service, for log output.
+//
+#[ test ]
+//
+fn new_registers_service_names()
+{
+	let _ = a::remotes::Services::new();
+	let _ = a::others::Services::new();
+
+	assert_eq!( ServiceID::service_name(<Add as a::remotes::Service>::sid() ), Some("remotes::Add" ) );
+	assert_eq!( ServiceID::service_name(<Show as a::remotes::Service>::sid()), Some("remotes::Show") );
+	assert_eq!( ServiceID::service_name(<Add as a::others::Service>::sid()  ), Some("others::Add"  ) );
 }
 
 

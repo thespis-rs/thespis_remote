@@ -44,7 +44,6 @@ parking_lot = { version = "0.13" }
 futures-timer = { version = "3" }
 async_nursery = "0.7"
 pretty_assertions = { version = "1", optional = true }
-paste = "1"
 tracing = { version = "0.1" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

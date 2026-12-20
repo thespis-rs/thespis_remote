@@ -118,7 +118,6 @@ use
 		serde           :: { Serialize, Deserialize, de::DeserializeOwned        } ,
 		tracing         :: { error                                               } ,
 		parking_lot     :: { Mutex                                               } ,
-		paste,
 	},
 };
 
@@ -302,13 +301,14 @@ impl Services
 	pub fn new() -> Self
 	{
 		$(
-			paste::expr!
+			// A static in a block has its own scope, so each service gets its own.
+			//
 			{
-				static [< __ONCE__ $services >]: Once = Once::new();
+				static ONCE: Once = Once::new();
 
-				[< __ONCE__ $services >].call_once( ||
+				ONCE.call_once( ||
 				{
-					ServiceID::register_service( $services::sid(), concat!( stringify!($ns) , "::", stringify!($services) ) );
+					ServiceID::register_service( <$services as Service>::sid(), concat!( stringify!($ns) , "::", stringify!($services) ) );
 				});
 			}
 		)+

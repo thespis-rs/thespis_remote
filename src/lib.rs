@@ -59,7 +59,6 @@ pub mod external_deps
 	pub use serde;
 	pub use thespis;
 	pub use thespis_impl;
-	pub use paste;
 	pub use parking_lot;
 }
 
