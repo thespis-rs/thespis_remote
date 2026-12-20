@@ -6,6 +6,7 @@
 // - ✔ Test clone.
 // - ✔ Test Debug.
 // - ✔ Services::new registers the name of each service, for log output.
+// - ✔ Two services with the same name, in different modules and namespaces, each get registered.
 // - Test ServiceID::Debug
 // - Test adding services at runtime.
 //
@@ -50,6 +51,83 @@ mod b
 		wire_format: CborWF ;
 		services   : Add         ;
 	);
+}
+
+
+
+// Two different types with the same name, each in its own module and service map.
+//
+mod x
+{
+	use crate :: *                          ;
+	use serde :: { Deserialize, Serialize } ;
+
+
+	#[ derive( Serialize, Deserialize, Debug ) ]
+	//
+	pub struct Add( pub i64 );
+
+
+	impl Message for Add
+	{
+		type Return = ();
+	}
+
+
+	service_map!
+	(
+		namespace  : xs     ;
+		wire_format: CborWF ;
+		services   : Add    ;
+	);
+}
+
+
+
+mod y
+{
+	use crate :: *                          ;
+	use serde :: { Deserialize, Serialize } ;
+
+
+	#[ derive( Serialize, Deserialize, Debug ) ]
+	//
+	pub struct Add( pub i64 );
+
+
+	impl Message for Add
+	{
+		type Return = ();
+	}
+
+
+	service_map!
+	(
+		namespace  : ys     ;
+		wire_format: CborWF ;
+		services   : Add    ;
+	);
+}
+
+
+
+// Two services with the same name in different modules and namespaces get different service ids,
+// and Services::new registers the name of each.
+//
+#[ test ]
+//
+fn same_name_different_module()
+{
+	let xsid = <x::Add as x::xs::Service>::sid();
+	let ysid = <y::Add as y::ys::Service>::sid();
+
+	assert_ne!( xsid, ysid );
+
+	let _ = x::xs::Services::new();
+	let _ = y::ys::Services::new();
+
+	assert_eq!( ServiceID::service_name(xsid), Some("xs::Add") );
+	assert_eq!( ServiceID::service_name(ysid), Some("ys::Add") );
 }
 
 
