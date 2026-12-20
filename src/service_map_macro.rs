@@ -669,14 +669,14 @@ impl<S> Address<S> for RemoteAddr
 		//
 		let rx = self.peer.call( call ).await
 
-			// The peer panicked.
+			// The mailbox of the peer is closed or it stopped before handling the call. The peer stops
+			// when its connection closes, but it might also have panicked: the error doesn't tell.
 			//
 			.map_err( |_|
 			{
 				let ctx = Peer::err_ctx( &self.peer, <S as Service>::sid(), None, "Call remote service".to_string() );
 
-				PeerErr::PeerGone{ ctx }
-
+				PeerErr::ConnectionClosed{ ctx }
 			})?
 
 			// The actual sending out over the network can fail.

@@ -8,7 +8,8 @@ use crate::{ import::*, ConnID, ConnectionError, ServiceID, WireErr };
 //
 pub enum PeerErr
 {
-	/// Cannot use peer after the connection is closed.
+	/// Cannot use the peer after its connection is closed. The peer stops by itself when the connection
+	/// closes, so this is also what you get when it has stopped, including when it panicked.
 	//
 	ConnectionClosed
 	{
@@ -42,15 +43,6 @@ pub enum PeerErr
 	/// advertise services for which they haven't got a handler.
 	//
 	NoHandler
-	{
-		/// The contex in which the error happened.
-		//
-		ctx: PeerErrCtx,
-	},
-
-	/// When trying to send a message to the peer, it errored. This means either the peer has panicked or you dropped it's inbox.
-	//
-	PeerGone
 	{
 		/// The contex in which the error happened.
 		//
@@ -178,8 +170,7 @@ impl fmt::Display for PeerErr
 				write!( f, "Cannot deliver because the handling actor is no longer running.{}", ctx )
 			}
 
-			PeerErr::NoHandler { ctx } => write!( f, "No handler has been set for this service.{}", ctx ) ,
-			PeerErr::PeerGone  { ctx } => write!( f, "The Peer actor has panicked.{}"             , ctx ) ,
+			PeerErr::NoHandler { ctx } => write!( f, "No handler has been set for this service.{}", ctx ),
 
 			PeerErr::RelayGone { ctx, relay_id, relay_name } =>
 			{
@@ -285,7 +276,6 @@ impl PeerErr
 			PeerErr::Deserialize        { ctx, .. } => ctx ,
 			PeerErr::HandlerDead        { ctx, .. } => ctx ,
 			PeerErr::NoHandler          { ctx, .. } => ctx ,
-			PeerErr::PeerGone           { ctx, .. } => ctx ,
 			PeerErr::RelayGone          { ctx, .. } => ctx ,
 			PeerErr::Remote             { ctx, .. } => ctx ,
 			PeerErr::Serialize          { ctx, .. } => ctx ,

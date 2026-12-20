@@ -188,6 +188,62 @@ async fn parallel()
 
 
 
+// Test calling a remote service after the connection has closed and the peer has stopped. The peer
+// stops by itself when the connection closes. The call used to return PeerGone, which said the peer
+// panicked, or ConnectionClosed, depending on how far the peer had come in stopping.
+//
+#[ async_std::test ]
+//
+async fn call_after_peer_stopped()
+{
+	let (mut server, client) = Endpoint::pair( 64, 64 );
+
+	let nodea = async move
+	{
+		server.close().await.expect( "close connection" );
+	};
+
+
+	let nodeb = async move
+	{
+		let     (peera, mut peera_evts) = peer_connect( client, AsyncStd, "nodeb_to_node_a" ).await;
+		let mut addr                    = remotes::RemoteAddr::new( peera.clone() );
+
+		assert_eq!( PeerEvent::ClosedByRemote, peera_evts.next().await.unwrap() );
+
+		// Wait until the mailbox of the peer has stopped: no strong address is left.
+		//
+		let mut waited = 0;
+
+
+		while peera.strong().is_ok()
+		{
+			assert!( waited < 500, "the peer didn't stop after the connection closed" );
+
+			futures_timer::Delay::new( Duration::from_millis(10) ).await;
+
+			waited += 1;
+		}
+
+
+		match addr.call( Add(5) ).await
+		{
+			Ok(_) => unreachable!(),
+
+			Err(e) => match e
+			{
+				PeerErr::ConnectionClosed { .. } => {}
+				_ => panic!( "wrong error: {:?}", e )
+			}
+		}
+	};
+
+
+	join( nodea, nodeb ).await;
+}
+
+
+
 // Test calling a remote service after the connection has closed.
 //
 #[ async_std::test ]
